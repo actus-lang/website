@@ -1,0 +1,29 @@
+{
+  "name": "folio-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bunx @nikala-ui/folio dev",
+    "build": "bunx @nikala-ui/folio build",
+    "preview": "bunx @nikala-ui/folio preview"
+  },
+  "dependencies": {
+    "@kobalte/core": "latest",
+    "@nikala-ui/folio": "^0.15.1",
+    "@shikijs/langs": "latest",
+    "@shikijs/themes": "latest",
+    "class-variance-authority": "latest",
+    "clsx": "latest",
+    "fs-extra": "^11.3.6",
+    "lucide-solid": "latest",
+    "shiki": "latest",
+    "solid-js": "^1.9.14",
+    "tailwind-merge": "latest",
+    "tailwindcss": "latest"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "latest",
+    "@types/node": "latest",
+    "typescript": "latest"
+  }
+}

@@ -1,0 +1,32 @@
+// packages/docs/src/themes/default/content/table-of-contents.tsx
+import { createSignal, onMount, Show, splitProps, type Component } from "solid-js";
+import { TableOfContents as CoreTableOfContents } from "@/components/ui/table-of-contents";
+import type { DocsTableOfContentsProps } from "@nikala-ui/folio";
+import { useSiteLocale } from "../../../plugins/i18n/runtime";
+
+export const DocsTableOfContents: Component<DocsTableOfContentsProps> = (props) => {
+  const [local, rest] = splitProps(props, ["items", "title", "class"]);
+  const [ready, setReady] = createSignal(false);
+  const siteLocale = useSiteLocale();
+
+  onMount(() => {
+    if (typeof window === "undefined") {
+      setReady(true);
+      return;
+    }
+
+    const frame = window.requestAnimationFrame(() => setReady(true));
+    return () => window.cancelAnimationFrame(frame);
+  });
+
+  return (
+    <Show when={ready()}>
+      <CoreTableOfContents
+        items={local.items}
+        title={local.title ?? siteLocale.t("tableOfContents.title")}
+        class={local.class}
+        {...rest}
+      />
+    </Show>
+  );
+};
