@@ -1,5 +1,4 @@
-import { Show, type Component, type JSX } from "solid-js";
-import { Container } from "@/components/ui/container";
+import { createEffect, Show, type Component, type JSX } from "solid-js";
 import { DocsBreadcrumbs } from "../content/breadcrumbs";
 import { DocsPager } from "../content/pager";
 import type { BreadcrumbItemData } from "@nikala-ui/folio";
@@ -13,18 +12,28 @@ export interface DocsLandingBodyProps {
   children?: JSX.Element;
 }
 
-export const DocsLandingBody: Component<DocsLandingBodyProps> = (props) => (
-  <Container as="main" size="2xl" class="min-w-0 max-w-full flex-1 py-8 sm:py-12 lg:py-16">
-    <Container as="article" size="xl" class="mx-auto min-w-0 px-0 sm:px-4">
-      <Show when={props.showBreadcrumbs && props.breadcrumbs && props.breadcrumbs.length > 0}>
-        <DocsBreadcrumbs items={props.breadcrumbs!} class="mb-6" />
-      </Show>
-      <Container as="div" size="full" class="prose prose-zinc dark:prose-invert max-w-none px-0" data-docs-page-content>
-        {props.children}
-      </Container>
-      <Show when={props.showPager && (props.prev || props.next)}>
-        <DocsPager prev={props.prev} next={props.next} />
-      </Show>
-    </Container>
-  </Container>
-);
+const LANDING_TITLE = "Actus — systems programming with explicit ownership";
+
+export const DocsLandingBody: Component<DocsLandingBodyProps> = (props) => {
+  createEffect(() => {
+    if (typeof document !== "undefined") {
+      document.title = LANDING_TITLE;
+    }
+  });
+
+  return (
+    <div class="w-full min-w-0 max-w-none flex-1">
+      <article class="actus-landing-shell min-w-0 py-12 lg:py-20">
+        <Show when={props.showBreadcrumbs && props.breadcrumbs && props.breadcrumbs.length > 0}>
+          <DocsBreadcrumbs items={props.breadcrumbs!} class="mb-6" />
+        </Show>
+        <div class="w-full min-w-0 max-w-none" data-docs-page-content>
+          {props.children}
+        </div>
+        <Show when={props.showPager && (props.prev || props.next)}>
+          <DocsPager prev={props.prev} next={props.next} />
+        </Show>
+      </article>
+    </div>
+  );
+};

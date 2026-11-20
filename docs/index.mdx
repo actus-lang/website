@@ -1,14 +1,367 @@
 ---
-title: Introduction
-description: Welcome to your copy-paste documentation site.
+title: Actus — systems programming with explicit ownership
+description: Actus is a systems programming language where each parameter says whether it owns, reads, borrows or takes a value, integer overflow never passes silently, and programs compile to native code through LLVM.
 order: 1
 ---
 
-# Introduction
+import { createSignal, For } from "solid-js";
+import { createClipboard } from "@/hooks/create-clipboard";
+import { tokenizeActus } from "@/lib/actus-grammar";
 
-Your Nikala UI components and reactive hooks are owned locally in **src/components/ui** and **src/hooks**.
+export const HERO_CODE = `"""record borrows the buffer exclusively for the call; main keeps owning it."""
+verb record(ins log: Buffer, abs reading: u8) -> Int {
+    append(log, reading as Int);
+    return 0;
+}
 
-<Callout type="tip">
-  Add documentation pages under **docs**. Folders become collapsible sidebar categories automatically.
-</Callout>
-  
+"""archive takes ownership; the buffer is freed when the call ends."""
+verb archive(dat log: Buffer) -> Int {
+    return 0;
+}
+
+verb main() -> Int {
+    erg log: Buffer = Buffer[16];
+    record(log: ins log, reading: abs 200u8);
+    record(log: ins log, reading: abs 100u8);
+    erg peak: u8 = 200u8 +| 100u8;
+    erg hash: u32 = 2166136261u32 *% 16777619u32;
+    archive(log: dat log);
+    return peak as Int;
+}`;
+
+export const HERO_TOKENS = tokenizeActus(HERO_CODE);
+
+export const INSTALL_TABS = [
+  {
+    id: "unix",
+    label: "Linux / macOS",
+    command: "curl -fsSL https://actus-lang.org/install.sh | sh",
+  },
+  {
+    id: "windows",
+    label: "Windows",
+    command: "irm https://actus-lang.org/install.ps1 | iex",
+  },
+];
+
+export const FOUR_ROLES = [
+  {
+    role: "erg",
+    name: "Owner",
+    meaning:
+      "The owner; may read, mutate, move and is cleaned up at scope end.",
+  },
+  {
+    role: "abs",
+    name: "Read-only view",
+    meaning:
+      "A temporary read-only view; does not take ownership.",
+  },
+  {
+    role: "ins",
+    name: "Exclusive loan",
+    meaning:
+      "An exclusive loan for the duration of one call; ownership returns to the caller when the call ends.",
+  },
+  {
+    role: "dat",
+    name: "Transfer",
+    meaning:
+      "Ownership moves into the callee; the caller can no longer use it.",
+  },
+];
+
+export function ActusLanding() {
+  const [activeTab, setActiveTab] = createSignal("unix");
+  const [activeRole, setActiveRole] = createSignal(null);
+  const clipboard = createClipboard({ timeout: 2000 });
+
+  const currentTab = () =>
+    INSTALL_TABS.find((t) => t.id === activeTab()) ?? INSTALL_TABS[0];
+
+  const handleTabKeyDown = (event) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      const next = activeTab() === "unix" ? "windows" : "unix";
+      setActiveTab(next);
+      const btn = document.getElementById(`install-tab-${next}`);
+      btn?.focus();
+    }
+  };
+
+  return (
+    <div class="w-full max-w-none space-y-16 lg:space-y-28">
+      {/* 1. Hero */}
+      <section
+        id="hero"
+        aria-labelledby="hero-heading"
+        class="grid w-full grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-16 lg:items-stretch"
+      >
+        <div class="flex flex-col justify-between gap-6 lg:col-span-5">
+          <div class="space-y-4">
+            <h1
+              id="hero-heading"
+              class="max-w-[20ch] text-[36px] font-bold leading-[1.08] tracking-[-0.02em] text-foreground sm:text-[44px] lg:text-[52px]"
+            >
+              Ownership you can read in every signature.
+            </h1>
+
+            <p class="max-w-[72ch] text-[17px] leading-[1.6] text-muted-foreground">
+              Actus is a systems programming language where each parameter says
+              whether it owns, reads, borrows or takes a value, integer overflow
+              never passes silently, and programs compile to native code through
+              LLVM.
+            </p>
+
+            <p class="max-w-[72ch] text-[14px] leading-[1.6] text-muted-foreground">
+              <a
+                href="https://github.com/actus-lang/actus/releases"
+                class="actus-link font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-[4px]"
+              >
+                Alpha · v0.1.0
+              </a>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <a
+              href="/docs/first-program/"
+              class="inline-flex h-10 items-center justify-center rounded-[6px] bg-primary px-5 text-[15px] font-semibold text-primary-foreground no-underline transition-opacity duration-150 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              Get started
+            </a>
+            <a
+              href="/docs/"
+              class="inline-flex h-10 items-center justify-center rounded-[6px] border border-border bg-background px-5 text-[15px] font-medium text-foreground no-underline transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              Read the docs
+            </a>
+          </div>
+
+          {/* Install box */}
+          <div class="w-full rounded-[8px] border border-border bg-card">
+            <div class="flex items-center justify-between border-b border-border px-4 py-2">
+              <div
+                role="tablist"
+                aria-label="Install platform"
+                class="flex items-center gap-1"
+              >
+                <For each={INSTALL_TABS}>
+                  {(tab) => {
+                    const selected = () => activeTab() === tab.id;
+                    return (
+                      <button
+                        type="button"
+                        role="tab"
+                        id={`install-tab-${tab.id}`}
+                        aria-selected={selected() ? "true" : "false"}
+                        aria-controls={`install-panel-${tab.id}`}
+                        tabIndex={selected() ? 0 : -1}
+                        onClick={() => setActiveTab(tab.id)}
+                        onKeyDown={handleTabKeyDown}
+                        class={
+                          "cursor-pointer rounded-[6px] px-3 py-1 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+                          (selected()
+                            ? "bg-background text-foreground border border-border"
+                            : "text-muted-foreground hover:text-foreground border border-transparent")
+                        }
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  }}
+                </For>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => clipboard.copy(currentTab().command)}
+                aria-label={
+                  clipboard.copied()
+                    ? "Copied install command"
+                    : "Copy install command"
+                }
+                class="cursor-pointer rounded-[6px] border border-border bg-background px-2.5 py-1 font-mono text-[12px] font-medium text-foreground transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span aria-live="polite">
+                  {clipboard.copied() ? "Copied" : "Copy"}
+                </span>
+              </button>
+            </div>
+
+            <For each={INSTALL_TABS}>
+              {(tab) => (
+                <div
+                  role="tabpanel"
+                  id={`install-panel-${tab.id}`}
+                  aria-labelledby={`install-tab-${tab.id}`}
+                  hidden={activeTab() !== tab.id}
+                  class="overflow-x-auto px-4 py-3.5"
+                >
+                  <pre class="m-0 font-mono text-[14px] leading-[1.6] text-foreground">
+                    <code>{tab.command}</code>
+                  </pre>
+                </div>
+              )}
+            </For>
+
+            <div class="border-t border-border px-4 py-2 text-[13px] leading-[1.6]">
+              <a
+                href="/docs/install/"
+                class="actus-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[4px]"
+              >
+                Other platforms and versions
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Hero Right: main.act (7/12 of full width from 1024px) */}
+        <div class="min-w-0 lg:col-span-7 flex">
+          <div class="flex w-full flex-col rounded-[8px] border border-border bg-card overflow-hidden">
+            <div class="flex items-center justify-between border-b border-border px-4 py-2.5">
+              <span class="font-mono text-[13px] font-medium text-foreground">
+                main.act
+              </span>
+              <span class="font-mono text-[12px] text-muted-foreground">
+                Actus
+              </span>
+            </div>
+            <div class="flex-1 overflow-x-auto p-4 sm:p-5 flex items-center">
+              <pre class="m-0 w-full font-mono text-[14px] leading-[1.6] text-foreground">
+                <code>
+                  <For each={HERO_TOKENS}>
+                    {(tok) => {
+                      if (tok.kind === "role" && tok.role) {
+                        return (
+                          <span
+                            class="actus-tok-role"
+                            data-role={tok.role}
+                            data-active={
+                              activeRole() === tok.role ? "true" : "false"
+                            }
+                            data-dimmed={
+                              activeRole() !== null && activeRole() !== tok.role
+                                ? "true"
+                                : "false"
+                            }
+                          >
+                            {tok.value}
+                          </span>
+                        );
+                      }
+                      if (tok.kind === "keyword") {
+                        return <span class="actus-tok-kw">{tok.value}</span>;
+                      }
+                      if (tok.kind === "type") {
+                        return <span class="actus-tok-type">{tok.value}</span>;
+                      }
+                      if (tok.kind === "literal") {
+                        return <span class="actus-tok-lit">{tok.value}</span>;
+                      }
+                      if (tok.kind === "doc") {
+                        return <span class="actus-tok-doc">{tok.value}</span>;
+                      }
+                      return <>{tok.value}</>;
+                    }}
+                  </For>
+                </code>
+              </pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Four roles */}
+      <section
+        id="four-roles"
+        aria-labelledby="four-roles-heading"
+        class="w-full space-y-6 border-t border-border pt-12 lg:pt-16"
+      >
+        <div class="space-y-2">
+          <h2
+            id="four-roles-heading"
+            class="max-w-[20ch] text-[24px] font-bold leading-[1.2] tracking-[-0.015em] text-foreground sm:text-[28px]"
+          >
+            Four roles
+          </h2>
+          <p class="max-w-[72ch] text-[17px] leading-[1.6] text-muted-foreground">
+            Every parameter and binding states its ownership role. Hover or
+            focus a role to highlight its occurrences in{" "}
+            <code class="font-mono text-[14px] text-foreground">main.act</code>{" "}
+            above.
+          </p>
+        </div>
+
+        <div class="grid w-full grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <For each={FOUR_ROLES}>
+            {(item) => {
+              const isSelected = () => activeRole() === item.role;
+              return (
+                <button
+                  type="button"
+                  aria-pressed={isSelected() ? "true" : "false"}
+                  onMouseEnter={() => setActiveRole(item.role)}
+                  onMouseLeave={() => setActiveRole(null)}
+                  onFocus={() => setActiveRole(item.role)}
+                  onBlur={() => setActiveRole(null)}
+                  onClick={() => setActiveRole(isSelected() ? null : item.role)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") {
+                      setActiveRole(null);
+                    }
+                  }}
+                  class={
+                    "flex h-full w-full cursor-pointer flex-col items-start rounded-[8px] border bg-card p-5 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring " +
+                    (isSelected()
+                      ? "border-[var(--actus-accent-ink)]"
+                      : "border-border hover:border-muted-foreground/50")
+                  }
+                >
+                  <span class="block font-mono text-[15px] font-semibold leading-[1.6] text-[var(--actus-accent-ink)]">
+                    {item.role}
+                  </span>
+                  <span class="mt-1 block text-[17px] font-semibold leading-[1.4] text-foreground">
+                    {item.name}
+                  </span>
+                  <span class="mt-2 block max-w-[72ch] text-[17px] leading-[1.6] text-muted-foreground">
+                    {item.meaning}
+                  </span>
+                </button>
+              );
+            }}
+          </For>
+        </div>
+      </section>
+
+      {/* 3. Footer */}
+      <footer class="flex w-full flex-col justify-between gap-4 border-t border-border pt-8 text-[15px] leading-[1.6] text-muted-foreground sm:flex-row sm:items-center">
+        <div class="font-mono text-[14px] text-foreground">
+          Actus v0.1.0 · Alpha
+        </div>
+        <nav aria-label="Footer navigation" class="flex flex-wrap items-center gap-6">
+          <a
+            href="https://github.com/actus-lang/actus"
+            class="actus-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[4px]"
+          >
+            GitHub
+          </a>
+          <a
+            href="https://github.com/actus-lang/actus/releases"
+            class="actus-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[4px]"
+          >
+            Releases
+          </a>
+          <a
+            href="/docs/"
+            class="actus-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[4px]"
+          >
+            Docs
+          </a>
+        </nav>
+      </footer>
+    </div>
+  );
+}
+
+<ActusLanding />
