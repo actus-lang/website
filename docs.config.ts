@@ -1,4 +1,5 @@
 import { createI18nPlugin } from "./src/plugins/i18n/index.ts";
+import { actusTextMateGrammar } from "./src/lib/actus-grammar.ts";
 
 export default {
   plugins: [createI18nPlugin({ defaultLocale: "en", locales: ["en"] })],
@@ -33,6 +34,11 @@ export default {
       headerSubtitle: "v0.1.2",
       footerText: "Actus 0.1.2",
     },
+  },
+  shiki: {
+    // Setting `langs` replaces Folio's default allowlist, so keep the defaults and add TOML.
+    langs: ["typescript", "javascript", "tsx", "jsx", "bash", "json", "css", "html", "toml"],
+    customLangs: [actusTextMateGrammar],
   },
   search: { enabled: true },
 };
