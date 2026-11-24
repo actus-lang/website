@@ -46,6 +46,12 @@ export default {
     url: "https://github.com/actus-lang/actus",
     branch: "main",
     rootDir: "",
+    // The pages live in the website repository, so "View source" points there.
+    source: {
+      url: "https://github.com/actus-lang/website",
+      branch: "main",
+      rootDir: "",
+    },
   },
   pageActions: {
     ai: [
