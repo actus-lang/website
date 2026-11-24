@@ -1,0 +1,508 @@
+---
+title: Projects and modules
+description: What is in Actus.toml, how to split a program into modules with import and open, how to use the standard library and other packages, and what Actus.lock is for.
+order: 12
+---
+
+A project is a folder with an `Actus.toml` file and a `src` folder. This page
+explains the file, shows how to put code in more than one file, and shows
+where the standard library and other packages come in.
+
+## Create a project
+
+You already know `actus new`. It makes a new folder:
+
+```bash
+actus new shapes
+```
+
+```text
+Initialized empty Git repository in /home/you/shapes/.git/
+created `shapes`
+
+Next steps:
+  cd shapes
+  actus check
+  actus build --emit exe
+  actus build --release --emit exe
+  actus run
+```
+
+If the folder already exists, go into it and run `actus init`. It adds
+`Actus.toml` and `src/main.act` and leaves your other files alone.
+
+Both commands take the same options:
+
+| Option                 | Effect                                                  |
+| ---------------------- | ------------------------------------------------------- |
+| `--runtime core\|std`  | choose the runtime. The default is `std`.               |
+| `--no-git`, `--vcs none` | do not start a Git repository.                        |
+
+Put the name of the project first. `actus new --runtime core app` fails,
+because `--runtime` is taken as the name:
+
+```text
+error: unexpected argument `core`
+```
+
+Write `actus new app --runtime core` instead.
+
+## Actus.toml
+
+`Actus.toml` describes the project. This is the file that `actus new` writes:
+
+```toml
+[package]
+name = "shapes"
+version = "0.1.0"
+edition = "alpha"
+entry = "main"
+
+[build]
+target = "host"
+profile = "debug"
+runtime = "std"
+```
+
+The `[package]` part says what the project is:
+
+| Field          | Meaning                                                              |
+| -------------- | -------------------------------------------------------------------- |
+| `name`         | the name of the package. Use letters, digits, `-` and `_`.           |
+| `version`      | the version of the package.                                          |
+| `edition`      | the language edition. `alpha` is the only one.                       |
+| `entry`        | the verb where the program starts.                                   |
+| `source_root`  | the folder with your code. The default is `src`.                     |
+| `source_limits` | `"limitless"` turns off the size limits of `--strict`. See [Everyday commands](/tools/everyday-commands/#strict-checking). |
+
+The `[build]` part says how to build it:
+
+| Field      | Meaning                                                                  |
+| ---------- | ------------------------------------------------------------------------ |
+| `target`   | `host` builds for the computer you use.                                  |
+| `profile`  | `debug`, `release` or `size`. The command line can override it.          |
+| `runtime`  | `std` or `core`. See [the runtime](#the-runtime).                        |
+| `backend`  | `llvm` (the default) or `cranelift`.                                     |
+
+There is also a `[dependencies]` part, which is explained in
+[Use another package](#use-another-package).
+
+Actus checks the file before it does anything else. A field it does not know
+is an error, and so is a value it does not accept:
+
+```toml
+[package]
+name = "shapes"
+version = "0.1.0"
+edition = "alpha"
+entry = "main"
+foo = 1
+```
+
+```bash
+actus check
+```
+
+```text
+error: cannot parse `/home/you/shapes/Actus.toml`: TOML parse error at line 6, column 1
+  |
+6 | foo = 1
+  | ^^^
+unknown field `foo`, expected one of `name`, `version`, `edition`, `entry`, `source_root`, `source_limits`, `dependencies`
+
+```
+
+The same happens for a profile that does not exist. The error names the values
+that are allowed:
+
+```text
+error: cannot parse `/home/you/shapes/Actus.toml`: TOML parse error at line 10, column 11
+   |
+10 | profile = "fast"
+   |           ^^^^^^
+unknown variant `fast`, expected one of `debug`, `release`, `size`
+
+```
+
+## Source layout
+
+A new project has one source file:
+
+```text
+shapes/
+├── .gitignore
+├── Actus.lock
+├── Actus.toml
+└── src/
+    └── main.act
+```
+
+`Actus.lock` appears the first time a command needs it. The `capsula` folder
+appears when you build. Both are listed in the `.gitignore` that `actus new`
+writes, so Git leaves them out.
+
+`src/main.act` has the entry verb `main`. Code that you want to import goes
+in a folder of its own inside `src`, as the next section shows. A single file
+next to `main.act` is not a module that you can import.
+
+## Your own modules
+
+A **module** is a folder in `src` with code in it. To use a module from
+another file, you `import` it. A module has one **facade**: a file with the
+same name as the folder. The facade decides what other code may use.
+
+Make a module called `geometry`. Create the folder `src/geometry` with two
+files. The first is the facade, `src/geometry/geometry.act`:
+
+```actus
+open rect;
+```
+
+`open rect;` says that the file `rect.act` in the same folder is part of the
+module and that its public verbs can be used from outside. The second file is
+`src/geometry/rect.act`:
+
+```actus
+open verb area(abs width: Int, abs height: Int) -> Int {
+    return width * height;
+}
+
+verb describe() {
+    print(string: "a rectangle");
+}
+```
+
+The word `open` in front of `verb` makes `area` public. `describe` has no
+`open`, so it stays private to the module. Now use the module in
+`src/main.act`:
+
+```actus
+import geometry;
+
+verb main() {
+    erg width = 6;
+    erg height = 7;
+    erg result = geometry::area(width: abs width, height: abs height);
+    print(int: result);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+42
+process exited with status 0
+```
+
+`import geometry;` makes the name `geometry` available. You reach the verbs of
+the module with `geometry::`, as in `geometry::area(...)`.
+
+Two things must both be true for an outside file to use a verb: the verb says
+`open`, and the facade opens its file. If you leave out one of them, the verb
+is not visible. Calling the private `describe` fails:
+
+```actus
+import geometry;
+
+verb main() {
+    geometry::describe();
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/shapes/src/main.act: error[E1069] at 4:5: unknown verb `geometry::describe`
+```
+
+The error says "unknown", not "private". From the outside, a private verb
+does not exist. Files inside the same module can use each other's private
+verbs freely.
+
+### Common module errors
+
+Forgetting the import gives the same kind of error. Here `main.act` has no
+`import geometry;` line:
+
+```text
+/home/you/shapes/src/main.act: error[E1069] at 2:18: unknown verb `geometry::area`
+```
+
+If you import a folder that has no facade, or a name that is not a module at
+all, the compiler tells you which file it expected:
+
+```text
+/home/you/shapes/src/main.act: error[E1101] at 1:1: module `missing` is missing its canonical facade `/home/you/shapes/src/missing/missing.act`
+```
+
+If a facade opens a file that is not there:
+
+```text
+/home/you/shapes/src/main.act: error[E1104] at 1:1: module `tools` facade `/home/you/shapes/src/tools/tools.act` references unknown sibling `gone.act`
+```
+
+### Keep a helper inside the module
+
+Sometimes a verb should be shared by the files of a module but not by the rest
+of the program. Put it in its own file and open that file with `open unit`.
+Change `src/geometry/geometry.act` to this:
+
+```actus
+open rect;
+
+open unit helpers;
+```
+
+Add `src/geometry/helpers.act`:
+
+```actus
+open verb doubled(abs value: Int) -> Int {
+    return value * 2;
+}
+```
+
+And add a verb to `src/geometry/rect.act` that uses it:
+
+```actus
+open verb area(abs width: Int, abs height: Int) -> Int {
+    return width * height;
+}
+
+open verb perimeter(abs width: Int, abs height: Int) -> Int {
+    return doubled(value: abs (width + height));
+}
+```
+
+`perimeter` is public and calls `doubled`. Run both from `main.act`:
+
+```actus
+import geometry;
+
+verb main() {
+    erg width = 6;
+    erg height = 7;
+    print(int: geometry::area(width: abs width, height: abs height));
+    print(int: geometry::perimeter(width: abs width, height: abs height));
+}
+```
+
+```bash
+actus run
+```
+
+```text
+42
+26
+process exited with status 0
+```
+
+But `main.act` cannot call `doubled` itself, because the facade opened it for
+the module only. This `main.act` tries:
+
+```actus
+import geometry;
+
+verb main() {
+    erg side = 5;
+    print(int: geometry::doubled(value: abs side));
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/shapes/src/main.act: error[E1069] at 5:16: unknown verb `geometry::doubled`
+```
+
+Use plain `open` for what other code should see. Use `open unit` for what only
+the module should see.
+
+## The standard library
+
+The standard library is a set of modules whose names start with `std::`. You
+import them in the same way:
+
+```actus
+import {
+    std::io,
+    geometry,
+};
+
+verb main() {
+    erg width = 6;
+    erg height = 7;
+    erg label = "area:";
+    io::print(abs label);
+    print(int: geometry::area(width: abs width, height: abs height));
+}
+```
+
+```bash
+actus run
+```
+
+```text
+area:42
+process exited with status 0
+```
+
+When you import more than one module, `actus fmt` puts them in one block, as
+above. Inside the block, each name is a module path. `std::io` becomes `io`.
+
+Among the standard modules of Actus 0.1.2 are `std::io`, `std::fs`,
+`std::path`, `std::process`, `std::string` and `std::time`. They need
+`runtime = "std"`. The page [Printing and input/output](/language/printing-and-io/)
+shows `std::io`.
+
+### The runtime
+
+The `runtime` field in `[build]` decides whether the standard library is part
+of the build:
+
+- `runtime = "std"` is what `actus new` writes. Every `std::` module can be
+  imported.
+- `runtime = "core"` leaves the standard library out. This is for small
+  programs that must not depend on an operating system. `print` still works.
+  Create such a project with `actus new app --runtime core`. Its
+  `Actus.toml` has no `runtime` line.
+
+If you import a standard module in a `core` project, the compiler says what to
+change:
+
+```text
+/home/you/app/src/main.act: error[E1100] at 1:1: module `std::io` is part of the standard library, which this build does not use; set `runtime = "std"` under `[build]` in Actus.toml
+```
+
+## Use another package
+
+A package can use code from another package that is on your disk. Say you
+have a second project, `mathkit`, next to `shapes`. A package puts its modules
+in a folder named after the package. So `mathkit` has these files:
+
+```text
+mathkit/
+├── Actus.toml
+└── src/
+    └── mathkit/
+        └── ops/
+            ├── basic.act
+            └── ops.act
+```
+
+`ops.act` is the facade and contains `open basic;`. `basic.act` has one public
+verb:
+
+```actus
+open verb triple(abs value: Int) -> Int {
+    return value * 3;
+}
+```
+
+In the `Actus.toml` of the project that wants to use it, add a
+`[dependencies]` part with the path:
+
+```toml
+[dependencies]
+mathkit = { path = "../mathkit" }
+```
+
+Then import the module as `mathkit::ops`:
+
+```actus
+import mathkit::ops;
+
+verb main() {
+    erg value = 14;
+    print(int: ops::triple(value: abs value));
+}
+```
+
+The first `actus check` or `actus run` after you edit `[dependencies]` stops
+and asks you to update the lock file. The next section explains it.
+
+## Actus.lock
+
+`Actus.lock` is a file that Actus writes for you. It records what the
+build depends on: the runtime and every package in `[dependencies]`. For a new
+project it is short:
+
+```text
+lockfile_version = 3
+runtime = "std"
+runtime_version = "0.1.0"
+runtime_checksum = "a52d6f47400915c2"
+package = []
+```
+
+After the `mathkit` dependency is added, it also lists the package with a
+checksum of its files:
+
+```text
+lockfile_version = 3
+runtime = "std"
+runtime_version = "0.1.0"
+runtime_checksum = "a52d6f47400915c2"
+
+[[package]]
+name = "mathkit"
+version = "0.1.0"
+source = "path"
+path = "../mathkit"
+checksum = "4f420ae0de68c9bb"
+```
+
+Actus creates the file by itself when it is missing. When the file is there
+but no longer matches the project, the commands stop. This happens when you
+change `[dependencies]` or `runtime`, and when a dependency's files change:
+
+```bash
+actus check
+```
+
+```text
+error: LockfileOutOfDate: Actus.lock does not match Actus.toml dependencies
+```
+
+Run `actus lock` to bring the file up to date:
+
+```bash
+actus lock
+```
+
+```text
+updated `./Actus.lock`
+```
+
+To only check, without writing, use `actus lock --check`. It exits with
+status 1 when the file is missing or out of date:
+
+```bash
+actus lock --check
+```
+
+```text
+checked `./Actus.lock` successfully
+```
+
+Do not edit `Actus.lock` by hand. A broken file is an error, and `actus lock`
+writes a correct one.
+
+## What you learned
+
+- `Actus.toml` has `[package]`, `[build]` and `[dependencies]`. Unknown
+  fields and values are errors.
+- A module is a folder with a facade named like the folder. The facade
+  `open`s files, and a verb must say `open` too, to be visible outside.
+- `import name;` gives you `name::verb(...)`. `open unit` keeps a file inside
+  the module.
+- `std::` modules need `runtime = "std"`.
+- `[dependencies]` with a `path` uses a package on your disk.
+- `actus lock` updates `Actus.lock` when it is out of date.
+
+Next: [Testing](/tools/testing/).

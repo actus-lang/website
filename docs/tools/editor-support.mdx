@@ -1,0 +1,153 @@
+---
+title: Editor support
+description: What editor support Actus 0.1.2 has. The language server, how to start it, and how to connect it to an editor.
+order: 15
+---
+
+This page says what exists in Actus 0.1.2 and what does not. Be aware that
+the support is small.
+
+## What exists
+
+- **A language server.** `actus lsp` is a program that editors can talk to.
+  It uses the Language Server Protocol, which many editors understand. It is
+  part of the compiler, so it gives the same errors as `actus check`.
+- **A formatter** that the language server also offers, so your editor can
+  format a file in the same way as `actus fmt`.
+
+## What does not exist
+
+- There is **no editor extension**. The 0.1.2 release has no extension for
+  VS Code or for any other editor.
+- There is **no Tree-sitter grammar** and no other syntax-colouring file in the
+  release or in the compiler repository. Without help, an editor shows `.act`
+  files as plain text.
+
+So a beginner connects an editor by hand, as shown below. We tried this with
+Neovim 0.10. We have not tried other editors.
+
+## Start the language server
+
+You do not normally start it yourself, because the editor does. The command is:
+
+```bash
+actus lsp
+```
+
+It prints nothing and waits for messages on its standard input and answers on
+its standard output. It stops when the input is closed, or when you press
+Ctrl-C. It takes no options.
+
+An editor needs three things to use it:
+
+- the command to run: `actus lsp`,
+- the files it is for: those that end in `.act`,
+- the project folder: the folder that has `Actus.toml`.
+
+## What the server offers
+
+When the editor says hello, the server lists what it can do:
+
+- errors and warnings, shown as you edit, even before you save
+- hover text for a name
+- completion and signature help
+- go to definition, declaration, type definition and implementation
+- find references and rename
+- the outline of a file, and a search for names in the project
+- formatting of a file or of a selection
+- code actions for formatting and for organizing imports
+- code lenses and call hierarchy
+- semantic tokens, which an editor can use for colours
+
+The semantic tokens name types, numbers, booleans, operators and the four
+ownership roles. They do not name keywords such as `verb` or `if`.
+
+Which of these you can use depends on your editor.
+
+## Connect Neovim
+
+Neovim has a built-in client for language servers. Add the lines below to your
+configuration file. Its place depends on your system:
+
+<CodeTabs syncKey="os">
+
+```text title="Linux"
+~/.config/nvim/init.lua
+```
+
+```text title="macOS"
+~/.config/nvim/init.lua
+```
+
+```text title="Windows"
+~\AppData\Local\nvim\init.lua
+```
+
+</CodeTabs>
+
+```lua
+vim.filetype.add({ extension = { act = "actus" } })
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "actus",
+  callback = function(args)
+    vim.lsp.start({
+      name = "actus",
+      cmd = { "actus", "lsp" },
+      root_dir = vim.fs.root(args.buf, { "Actus.toml" }),
+    })
+  end,
+})
+```
+
+The first line tells Neovim that files that end in `.act` have the file type
+`actus`. The rest starts `actus lsp` for each such file, in the folder with
+`Actus.toml`. It needs Neovim 0.10 or newer, and `actus` must be on your
+`PATH`.
+
+Open a file with a mistake in it, such as this one:
+
+```actus
+verb main() {
+    erg count: Int = "three";
+}
+```
+
+The language server reports the mistake. Neovim shows it as a diagnostic on
+line 2, column 5:
+
+```text
+error[E1027] at 2:5: type mismatch for `count`: expected `Int`, found `String`
+```
+
+It is the same message that `actus check` prints. Two more things you can try
+in Neovim, as commands:
+
+- `:lua vim.lsp.buf.hover()` with the cursor on a name shows what it is. On
+  `print` it shows the forms of `print` that you know from
+  [Printing and input/output](/language/printing-and-io/).
+- `:lua vim.lsp.buf.format()` formats the file. A line such as
+  `print(string:    "x");` with no indent becomes
+  `    print(string: "x");`.
+
+## Other editors
+
+Any editor that can run a language server can use `actus lsp`. Look in the
+editor's documentation for how to add a server by command. Give it
+`actus lsp`, the extension `.act`, and `Actus.toml` as the sign of a project
+folder. The server does not need any option or setting.
+
+If an editor has no such feature, you can still use the command line: run
+`actus watch` in a terminal next to the editor and you see the errors each time
+you save. See [Everyday commands](/tools/everyday-commands/#watch).
+
+## What you learned
+
+- `actus lsp` is the language server. It talks over standard input and
+  output.
+- 0.1.2 has no editor extension and no Tree-sitter grammar.
+- To use an editor you add the server by hand, with the command
+  `actus lsp`, for files that end in `.act`.
+- `actus watch` is a good choice when your editor cannot run the server.
+
+Back to [Tools](/tools/).

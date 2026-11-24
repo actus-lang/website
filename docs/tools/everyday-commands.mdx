@@ -1,0 +1,354 @@
+---
+title: Everyday commands
+description: The commands you use all the time. check, build, run, fmt and watch, their options, and what strict checking adds.
+order: 14
+---
+
+This page goes through the commands you use every day. It uses the `shapes`
+project from [Projects and modules](/tools/projects-and-modules/). Run the
+commands in the project folder, next to `Actus.toml`.
+
+| Command       | What it does                                                    |
+| ------------- | --------------------------------------------------------------- |
+| `actus check` | reads the program and reports mistakes. Builds nothing.         |
+| `actus build` | compiles the program to an object file or an executable.        |
+| `actus run`   | builds the program, runs it once, and removes the executable.   |
+| `actus test`  | runs your tests. See [Testing](/tools/testing/).                |
+| `actus fmt`   | puts your code in the standard layout.                          |
+| `actus watch` | checks again every time a file changes.                         |
+| `actus lock`  | updates `Actus.lock`. See [Projects and modules](/tools/projects-and-modules/#actuslock). |
+| `actus lsp`   | starts the language server for editors. See [Editor support](/tools/editor-support/). |
+
+Every command prints `actus <command> --help` with its options.
+
+## The version
+
+```bash
+actus --version
+```
+
+```text
+actus 0.1.2 (b49bcaab3925)
+llvm 23.1.2 verified llvm-23.1.2-actus-2 sha256:3dfe69ed3a2f1cb86e65c417ead3552d6dae6350b70947c3c35ff47cc0adfddc
+host x86_64-unknown-linux-gnu
+backends llvm, cranelift
+```
+
+The first line is the version of Actus. The `host` line is your system. The
+`backends` line lists the code generators this copy of Actus has. Put these
+lines in a bug report.
+
+## check
+
+`actus check` is the fastest way to find out whether your code is correct. It
+reads the program, checks names, types and ownership, and stops there.
+
+```bash
+actus check
+```
+
+```text
+checked `/home/you/shapes/src/main.act` successfully
+```
+
+`actus check` starts at `src/main.act` and follows the `import` lines. A file
+that nothing imports is not checked. To check one file, give its path:
+
+```bash
+actus check src/extra.act
+```
+
+```text
+src/extra.act: error[E0003] at 1:14: expected parameter role (`erg`, `abs`, `dat`, or `ins`), found LeftBrace
+```
+
+The command exits with status 1 when it finds an error.
+
+## build
+
+`actus build` compiles the program. Without options it stops early and only
+writes an object file. To get a program you can run, add `--emit exe`:
+
+```bash
+actus build
+actus build --emit exe
+```
+
+```text
+built `/home/you/shapes/capsula/debug/x86_64-unknown-linux-gnu/main.obj`
+built `/home/you/shapes/capsula/debug/x86_64-unknown-linux-gnu/main.bin`
+```
+
+Everything the compiler writes goes into the `capsula` folder, in a folder
+for the profile and one for your system. You can delete `capsula` at any
+time. These options change what `build` does:
+
+| Option                      | Effect                                                     |
+| --------------------------- | ---------------------------------------------------------- |
+| `--emit obj`                | write an object file. This is the default.                 |
+| `--emit exe`                | link an executable. It needs the linker described in [Install](/getting-started/install/#what-you-need). |
+| `--release`                 | the `release` profile                                      |
+| `--profile <name>`          | the profile `debug`, `release` or `size`                   |
+| `--backend llvm\|cranelift` | the code generator. `llvm` is the default.                 |
+| `-o <output>`               | where to write the result                                  |
+| `--strict`                  | use the strict rules, see [Strict checking](#strict-checking) |
+| `[file.act]`                | build this file instead of the project                     |
+
+The three profiles ask the compiler for different things:
+
+- `debug` is the default. It does not optimize, so it builds fastest.
+- `release` optimizes for speed.
+- `size` optimizes for small code.
+
+```bash
+actus build --release --emit exe
+actus build --profile size --emit exe
+```
+
+```text
+built `/home/you/shapes/capsula/release/x86_64-unknown-linux-gnu/main.bin`
+built `/home/you/shapes/capsula/size/x86_64-unknown-linux-gnu/main.bin`
+```
+
+You can set a default profile in `Actus.toml` with `profile = "release"`
+under `[build]`. An option on the command line wins over the file. Giving
+both `--release` and `--profile` is an error.
+
+LLVM is the default backend and the one to use. `--backend cranelift` selects
+the other code generator that the compiler contains. A backend that is not
+available is an error. Actus never switches to the other one by itself.
+
+An option that Actus does not know is reported before anything is built:
+
+```bash
+actus build --profile fast
+```
+
+```text
+error: unsupported build profile `fast`
+```
+
+## run
+
+`actus run` builds the program, runs it, and removes the temporary
+executable. It takes `--release`, `--profile` and `--backend` like `build`.
+
+```bash
+actus run
+```
+
+```text
+42
+26
+process exited with status 0
+```
+
+The last line comes from `actus run`. When your program exits with a status
+that is not 0, `actus run` exits with the same status.
+
+### Pass arguments to your program
+
+Everything after `--` goes to your program, not to `actus`. A program reads
+its arguments with `std::process`. This one prints each argument, except the
+first one, which is the name of the program itself:
+
+```actus
+import std::process;
+
+verb main() -> Int {
+    erg arguments = process::arguments();
+    return case dat arguments {
+        Result.Ok(list) => show(args: ins list),
+        Result.Err(_) => 1,
+    };
+}
+
+verb show(ins args: process::Arguments) -> Int {
+    erg total = process::count(abs args);
+    erg buffer = Buffer[4096];
+    for erg i in 0..total {
+        erg next = process::next_arg(ins args, ins buffer);
+        case dat next {
+            Result.Ok(_) => {
+                if i > 0 {
+                    print(buffer: abs buffer);
+                    print(string: "");
+                }
+            },
+            Result.Err(_) => print(string: "error"),
+        };
+    }
+    return 0;
+}
+```
+
+```bash
+actus run -- one two
+```
+
+```text
+one
+two
+process exited with status 0
+```
+
+## fmt
+
+`actus fmt` rewrites your files in the standard layout, so that all Actus code
+looks the same. Without a path it formats every `.act` file in `src` and
+`tests`:
+
+```bash
+actus fmt
+```
+
+```text
+formatted `./src/geometry/geometry.act`
+formatted `./src/geometry/helpers.act`
+formatted `./src/geometry/rect.act`
+formatted `./src/main.act`
+formatted `./tests/geometry/rect.act`
+```
+
+The command prints `formatted` for every file it went through, also for a file
+that did not change. To only check, add `--check`. Nothing is written, and the
+exit status is 1 if a file needs formatting:
+
+```bash
+actus fmt --check
+```
+
+```text
+./src/geometry/geometry.act is formatted
+./src/geometry/helpers.act is formatted
+./src/geometry/rect.act is formatted
+./src/main.act is formatted
+./tests/geometry/rect.act is formatted
+```
+
+A file that needs formatting is reported as `is not formatted`. Use
+`actus fmt --check` in a script or a CI job to keep a project tidy.
+
+To format one file, give its path. `actus fmt` takes a file, not a folder:
+
+```bash
+actus fmt src/main.act
+```
+
+```text
+formatted `src/main.act`
+```
+
+The formatter also puts several `import` lines into one block and adds a
+blank line between the `open` lines of a facade. A file with a syntax error
+cannot be formatted, and the command prints the error.
+
+## watch
+
+`actus watch` checks the project, then waits. Whenever a source file changes,
+it checks again. Leave it running in a second terminal while you edit:
+
+```bash
+actus watch
+```
+
+```text
+watching `/home/you/shapes/src/main.act`
+checked `/home/you/shapes/src/main.act` successfully
+```
+
+Now change `erg height = 7;` to `erg height: Int = "seven";` and save. The
+screen is cleared and the new result appears:
+
+```text
+change detected; checking `/home/you/shapes/src/main.act`
+/home/you/shapes/src/main.act: error[E1027] at 5:5: type mismatch for `height`: expected `Int`, found `String`
+```
+
+Put the line back and save again. The screen is cleared once more:
+
+```text
+change detected; checking `/home/you/shapes/src/main.act`
+checked `/home/you/shapes/src/main.act` successfully
+watch check passed
+```
+
+Press Ctrl-C to stop it. It also notices changes in the other files of the
+project, not only in `main.act`. These options change it:
+
+| Option              | Effect                                                         |
+| ------------------- | -------------------------------------------------------------- |
+| `--once`            | check one time and exit. The status is 1 if there are errors.  |
+| `--build`           | build the executable after each change, not only check         |
+| `--interval <ms>`   | how often to look for changes, in milliseconds                 |
+| `--release`, `--profile <name>` | the profile used with `--build`                    |
+
+## Strict checking
+
+`--strict` makes `check`, `build` and `test` stricter. Use it before you share
+a project, and in a CI job. It does not change what a correct program does.
+Add it to the command, as in `actus check --strict`. When it passes, the
+last line says so:
+
+```bash
+actus check --strict
+```
+
+```text
+checked `/home/you/shapes/src/main.act` successfully (strict)
+```
+
+`run`, `fmt` and `watch` do not take `--strict`. In 0.1.2, `actus run` does
+not say that the option is unknown. It reads `--strict` as the name of a file:
+
+```bash
+actus run --strict
+```
+
+```text
+error: cannot read `--strict`: No such file or directory (os error 2)
+```
+
+In 0.1.2 the difference you see is that strict mode applies size limits and
+treats every warning as an error. Normal mode does not look at the size.
+The limits are:
+
+| What     | Warning from | Must be split at | Not allowed above |
+| -------- | ------------ | ---------------- | ----------------- |
+| One verb | 50 lines     | 60 lines         | 80 lines          |
+| One file | 500 lines    | 600 lines        | 800 lines         |
+
+Only lines with code count. For example, a `main` verb with 59 lines of code
+gives a warning, and under `--strict` a warning stops the command with status
+1:
+
+```text
+/home/you/shapes/src/main.act: warning[E1853] at 1:1: function `main` has 59 code lines; preferred limit is 50; note: Record decomposition evidence or split the function by responsibility.; help: Reduce the source size or document an approved structural exception.
+```
+
+A verb with 69 lines is an error, and one with 89 lines is over the limit:
+
+```text
+/home/you/shapes/src/main.act: error[E1854] at 1:1: function `main` has 69 code lines; split is required at 60; note: Extract independent validation or transformation stages into named functions.; help: Reduce the source size or document an approved structural exception.
+/home/you/shapes/src/main.act: error[E1855] at 1:1: function `main` has 89 code lines; hard limit is 80; note: Split the function into responsibility-specific operations.; help: Reduce the source size or document an approved structural exception.
+```
+
+The same messages exist for files, with the codes `E1850`, `E1851` and
+`E1852`. The usual fix is to split the verb or the file into smaller parts.
+If you want to turn the limits off for a project, set `source_limits = "limitless"` under `[package]` in
+`Actus.toml`, and run `actus lock`, because the lock file records the setting.
+
+## What you learned
+
+- `actus check` finds mistakes without building. It only follows the imports
+  from `src/main.act`, unless you give it a file.
+- `actus build` writes an object file by default. Add `--emit exe` for a
+  program, and `--release` or `--profile size` for another profile.
+- `actus run` builds and runs once. Arguments for your program go after `--`.
+- `actus fmt` formats, `actus fmt --check` only checks and exits with 1 when
+  a file needs formatting.
+- `actus watch` checks again after every change.
+- `--strict` adds size limits and turns warnings into errors. Use it with
+  `check`, `build` and `test`.
+
+Next: [Editor support](/tools/editor-support/).

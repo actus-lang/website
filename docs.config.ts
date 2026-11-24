@@ -57,6 +57,17 @@ export default {
             { title: "Printing and input/output", href: "/language/printing-and-io" },
           ],
         },
+        {
+          title: "Tools",
+          icon: "wrench",
+          href: "/tools",
+          items: [
+            { title: "Projects and modules", href: "/tools/projects-and-modules" },
+            { title: "Testing", href: "/tools/testing" },
+            { title: "Everyday commands", href: "/tools/everyday-commands" },
+            { title: "Editor support", href: "/tools/editor-support" },
+          ],
+        },
       ],
       header: true,
       footer: false,

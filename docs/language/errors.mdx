@@ -175,7 +175,7 @@ actus check
 /home/you/hello/src/main.act: error[E1027] at 4:5: type mismatch for `n`: expected `Int`, found `Option[Int]`
 ```
 
-## Pass errors up with ?
+## Pass errors up with the question mark
 
 Often a verb cannot do anything useful with an error and only wants to pass it
 to its caller. Put `?` after a call that returns a `Result`. If the result is

@@ -1,0 +1,322 @@
+---
+title: Testing
+description: Write tests with meta test, run them with actus test, read passing and failing results, and run only some of them.
+order: 13
+---
+
+A test in Actus is a verb that has the words `meta test` in front of it.
+`actus test` finds these verbs, builds each one as a small program of its own,
+runs it, and tells you which ones passed. This page uses the `shapes` project
+from [Projects and modules](/tools/projects-and-modules/).
+
+## Write a test
+
+Put tests in a folder called `tests`, next to `src`. Give the file the same
+path as the source file it tests. The verbs `area` and `perimeter` live in
+`src/geometry/rect.act`, so their tests go in `tests/geometry/rect.act`:
+
+```actus
+meta test
+verb area_of_six_by_seven() -> Int {
+    erg width = 6;
+    erg height = 7;
+    if area(width: abs width, height: abs height) != 42 {
+        return 1;
+    }
+    return 0;
+}
+
+meta test
+verb perimeter_of_six_by_seven() -> Int {
+    erg width = 6;
+    erg height = 7;
+    if perimeter(width: abs width, height: abs height) != 26 {
+        return 1;
+    }
+    return 0;
+}
+```
+
+A test is a verb with no parameters that returns an `Int`. It passes when it
+returns 0. Any other number means it failed.
+
+Because the file has the same path as `src/geometry/rect.act`, the test sits
+inside the `geometry` module. It can call `area` and `perimeter` without an
+`import`, and it can also call the module's private verbs. Run the tests from
+the project folder:
+
+```bash
+actus test
+```
+
+```text
+running 2 tests (0 filtered)
+test geometry::area_of_six_by_seven ... ok (158 ms, exit code 0)
+test geometry::perimeter_of_six_by_seven ... ok (174 ms, exit code 0)
+test result: ok. 2 passed; 0 failed; finished in 175 ms
+```
+
+Each line shows the name of the test (the module, then the verb), the result,
+the time it took and the exit code of its program. The times on your computer
+will be different. A test takes about a tenth of a second, because each one is
+built and started separately. The last line gives the totals.
+
+The output of a test is not shown while it passes. When a test fails, you see
+what it wrote to the standard error, and nothing else.
+
+## A failing test
+
+Change the expected perimeter in the second test from `26` to `27` and run
+again:
+
+```bash
+actus test
+```
+
+```text
+running 2 tests (0 filtered)
+test geometry::perimeter_of_six_by_seven ... FAILED (148 ms, exit code 1)
+test geometry::area_of_six_by_seven ... ok (165 ms, exit code 0)
+test result: FAILED. 1 passed; 1 failed; finished in 166 ms
+```
+
+The failed test returned 1, which is the exit code on its line. `actus test`
+exits with status 1 when any test fails, so a script or a CI job can tell:
+
+<CodeTabs syncKey="os">
+
+```bash title="Linux"
+echo $?
+```
+
+```bash title="macOS"
+echo $?
+```
+
+```powershell title="Windows"
+echo $LASTEXITCODE
+```
+
+</CodeTabs>
+
+```text
+1
+```
+
+Test results do not say why a test returned 1. If you want to tell the checks
+of one test apart, return a different number for each, such as 1 for the
+first check and 2 for the second. The number shows up as the exit code.
+
+The lines do not always come in the same order. Tests run at the same time,
+and a test prints when it finishes. See [Choose which tests run](#choose-which-tests-run)
+for how to run them one by one.
+
+## A test that hits a runtime check
+
+Some mistakes stop a program while it runs, as in
+[First program](/getting-started/first-program/#a-runtime-error). The same
+happens in a test. Add this test to `tests/geometry/rect.act`. It multiplies
+two `u8` numbers whose product does not fit in a `u8`:
+
+```actus
+meta test
+verb area_does_not_overflow() -> Int {
+    erg wide: u8 = 200u8;
+    erg tall: u8 = 2u8;
+    erg total: u8 = wide * tall;
+    return 0;
+}
+```
+
+```bash
+actus test
+```
+
+````text
+running 3 tests (0 filtered)
+test geometry::perimeter_of_six_by_seven ... ok (110 ms, exit code 0)
+test geometry::area_does_not_overflow ... FAILED (131 ms, exit code 101); stderr=```
+error: integer overflow at tests/geometry/rect.act:25:21
+```
+test geometry::area_of_six_by_seven ... ok (117 ms, exit code 0)
+test result: FAILED. 2 passed; 1 failed; finished in 249 ms
+````
+
+The exit code is 101, which is the code Actus uses when a runtime check
+fails. Because the test crashed, `actus test` also shows what the program
+wrote to the standard error: the check that failed, and the file, line and
+column. Here that is the multiplication at line 25, column 21. Division by
+zero is reported in the same way, as `error: division by zero at ...`.
+
+To run only this test, give `actus test` a part of its name:
+
+```bash
+actus test overflow
+```
+
+````text
+running 1 tests (2 filtered)
+test geometry::area_does_not_overflow ... FAILED (119 ms, exit code 101); stderr=```
+error: integer overflow at tests/geometry/rect.act:25:21
+```
+test result: FAILED. 0 passed; 1 failed; finished in 119 ms
+````
+
+The `(2 filtered)` in the first line counts the other tests in the same file
+that were left out.
+
+## When a test is not valid
+
+A test must have no parameters and must return an `Int`. When it does not,
+`actus test` reports that instead of running it:
+
+```text
+test tests::basic::has_arg ... FAILED (0 ms, meta test verbs must not have parameters)
+test tests::basic::returns_nothing ... FAILED (0 ms, ./tests/basic.act: error[E1026] at 1:1: return type mismatch: expected `Int`, found `unknown`)
+```
+
+A test also cannot be in the same file as `main`. The test program has its own
+`main`, so such a test fails like this:
+
+```text
+test src::main::inside_src ... FAILED (0 ms, meta test program already defines `main`)
+```
+
+Keep tests in the `tests` folder.
+
+If a test never ends, `actus test` stops it after 30 seconds. Set
+`ACTUS_TEST_TIMEOUT_SECONDS` to use another limit. Here it is 2 seconds, for a
+test with an endless `loop`:
+
+<CodeTabs syncKey="os">
+
+```bash title="Linux"
+ACTUS_TEST_TIMEOUT_SECONDS=2 actus test
+```
+
+```bash title="macOS"
+ACTUS_TEST_TIMEOUT_SECONDS=2 actus test
+```
+
+```powershell title="Windows"
+$env:ACTUS_TEST_TIMEOUT_SECONDS = "2"; actus test
+```
+
+</CodeTabs>
+
+```text
+running 1 tests (0 filtered)
+test tests::hang::never_ends ... FAILED (2030 ms, timed out after 2 seconds)
+test result: FAILED. 0 passed; 1 failed; finished in 2.0 s
+```
+
+## Choose which tests run
+
+You have already used a word to pick a test. `actus test` runs only the tests
+whose name contains the word. This one picks the two tests with `of_six` in
+their name:
+
+```bash
+actus test of_six
+```
+
+```text
+running 2 tests (1 filtered)
+test geometry::perimeter_of_six_by_seven ... ok (126 ms, exit code 0)
+test geometry::area_of_six_by_seven ... ok (172 ms, exit code 0)
+test result: ok. 2 passed; 0 failed; finished in 172 ms
+```
+
+These options select tests, or change how they run:
+
+| Option                | Effect                                                              |
+| --------------------- | ------------------------------------------------------------------- |
+| `--list`              | print the names of the selected tests and do not run them           |
+| `--exact`             | the word must be the whole verb name, not a part of it              |
+| `--file <path>`       | only tests in files whose path contains `<path>`                    |
+| `--module <path>`     | only tests in modules whose name contains `<path>`                  |
+| `--test-threads <n>`  | run at most `n` tests at the same time. The default is the number of processor cores |
+| `--mirror`            | check that every test file has a source file with the same path     |
+| `--strict`            | use the strict rules. See [Everyday commands](/tools/everyday-commands/#strict-checking) |
+
+Try `--list` first when you are not sure what a word will select:
+
+```bash
+actus test --list
+```
+
+```text
+running 3 tests (0 filtered)
+geometry::area_does_not_overflow
+geometry::area_of_six_by_seven
+geometry::perimeter_of_six_by_seven
+```
+
+Then pick one test by its verb name:
+
+```bash
+actus test --exact area_of_six_by_seven
+```
+
+```text
+running 1 tests (2 filtered)
+test geometry::area_of_six_by_seven ... ok (172 ms, exit code 0)
+test result: ok. 1 passed; 0 failed; finished in 172 ms
+```
+
+Or all the tests of a file or a module:
+
+```bash
+actus test --file rect.act --list
+actus test --module geometry --list
+```
+
+Both print the three tests above. With `--test-threads 1` the tests run one
+at a time, in the order of their names, so the output is the same every time:
+
+```bash
+actus test --test-threads 1 of_six
+```
+
+```text
+running 2 tests (1 filtered)
+test geometry::area_of_six_by_seven ... ok (138 ms, exit code 0)
+test geometry::perimeter_of_six_by_seven ... ok (118 ms, exit code 0)
+test result: ok. 2 passed; 0 failed; finished in 256 ms
+```
+
+The names that `--list` prints for a module test, such as
+`geometry::area_of_six_by_seven`, work with `--exact` too. A test file placed
+directly in `tests`, such as `tests/smoke.act`, is shown as
+`tests::smoke::<name>`. Select it with the verb name or with `--file`; the
+long name does not match.
+
+### Check the layout
+
+`--mirror` makes sure that each file in a subfolder of `tests` has a source
+file with the same path. It stops with an error when one does not:
+
+```bash
+actus test --mirror
+```
+
+```text
+error: test file `./tests/zzz/orph.act` has no source mirror; expected `./src/zzz/orph.act` or `./src/zzz/orph/orph.act`
+```
+
+Files directly in `tests`, not in a subfolder, are not checked.
+
+## What you learned
+
+- A test is a verb with `meta test` in front of it. It has no parameters and
+  returns an `Int`. Returning 0 means it passed.
+- Put tests in `tests/`, in a file with the same path as the source file.
+  Then the test is inside that module and needs no `import`.
+- `actus test` prints one line per test and exits with status 1 if any test
+  failed.
+- A runtime check that fails inside a test gives exit code 101 and shows
+  `error: <check> at file:line:col`.
+- A word, `--exact`, `--file` and `--module` choose tests. `--list` shows what
+  they select.
+
+Next: [Everyday commands](/tools/everyday-commands/).
