@@ -25,7 +25,6 @@ export default {
       { title: "Docs", href: "/docs/" },
       { title: "Install", href: "/docs/install/" },
       { title: "Releases", href: "https://github.com/actus-lang/actus/releases" },
-      { title: "GitHub", href: "https://github.com/actus-lang/actus" },
     ],
     sidebar: {
       nav: "auto",
@@ -41,4 +40,23 @@ export default {
     customLangs: [actusTextMateGrammar],
   },
   search: { enabled: true },
+  repository: {
+    url: "https://github.com/actus-lang/actus",
+    branch: "main",
+    rootDir: "",
+  },
+  pageActions: {
+    ai: [
+      {
+        name: "ChatGPT",
+        url: "https://chatgpt.com/?q={prompt}",
+        prompt: "You are my documentation companion. I’m reading ‘{title}’ at {url}. Teach me how to use this page in a practical way: explain the core idea, show an idiomatic example, point out common mistakes, and help debug problems using the documented APIs and conventions.",
+      },
+      {
+        name: "Claude",
+        url: "https://claude.ai/new?q={prompt}",
+        prompt: "You are my documentation companion. I’m reading ‘{title}’ at {url}. Teach me how to use this page in a practical way: explain the core idea, show an idiomatic example, point out common mistakes, and help debug problems using the documented APIs and conventions.",
+      }
+    ],
+  },
 };
