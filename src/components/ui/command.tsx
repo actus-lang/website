@@ -13,6 +13,7 @@ import { createKeybindings } from "@/hooks/create-keybindings";
 import { Dialog } from "@kobalte/core/dialog";
 import { Search, ArrowUp, ArrowDown, CornerDownLeft } from "lucide-solid";
 import { cn } from "@/lib/cn";
+import { useSiteLocale } from "../../plugins/i18n/runtime.jsx";
 import { Kbd, KbdGroup } from "../ui/kbd";
 import { InputGroup, InputGroupInput, InputGroupAddon } from "../ui/input-group";
 import { List, ListGroup, ListHeader, ListItem, type ListItemProps } from "../ui/list";
@@ -138,6 +139,7 @@ export const Command: Component<CommandProps> = (props) => {
 export interface CommandDialogProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onOpenAutoFocus?: (event: Event) => void;
   enableHotkey?: boolean;
   children?: JSX.Element | ((ctx: CommandContextValue) => JSX.Element);
   class?: string;
@@ -171,7 +173,10 @@ export const CommandDialog: Component<CommandDialogProps> = (props) => {
       <Dialog.Portal>
         <Dialog.Overlay class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs data-expanded:animate-in data-closed:animate-out data-[closed]:fade-out-0 data-[expanded]:fade-in-0" />
         <div class="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4">
-          <Dialog.Content class="w-full max-w-xl rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl outline-none data-expanded:animate-in data-closed:animate-out data-[closed]:fade-out-0 data-[expanded]:fade-in-0 data-closed:zoom-out-95 data-expanded:zoom-in-95">
+          <Dialog.Content
+            onOpenAutoFocus={props.onOpenAutoFocus}
+            class="w-full max-w-xl rounded-lg border border-border bg-popover text-popover-foreground shadow-2xl outline-none data-expanded:animate-in data-closed:animate-out data-[closed]:fade-out-0 data-[expanded]:fade-in-0 data-closed:zoom-out-95 data-expanded:zoom-in-95"
+          >
             <Command class={props.class}>{props.children}</Command>
           </Dialog.Content>
         </div>
@@ -189,6 +194,7 @@ export interface CommandInputProps
 export const CommandInput: Component<CommandInputProps> = (props) => {
   const [local, rest] = splitProps(props, ["class", "value", "onInput"]);
   const { search, setSearch } = useCommand();
+  const siteLocale = useSiteLocale();
 
   return (
     <InputGroup class="border-0 border-b border-border rounded-none bg-transparent px-3 py-1 shadow-none focus-within:ring-0 focus-within:border-border">
@@ -204,7 +210,7 @@ export const CommandInput: Component<CommandInputProps> = (props) => {
             local.onInput(e);
           }
         }}
-        placeholder="Type a command or search..."
+        placeholder={siteLocale.t("search.commandPlaceholder")}
         class="h-11 text-base sm:text-sm font-medium"
         {...rest}
       />
@@ -238,6 +244,7 @@ export interface CommandEmptyProps extends JSX.HTMLAttributes<HTMLDivElement> {
 export const CommandEmpty: Component<CommandEmptyProps> = (props) => {
   const [local, rest] = splitProps(props, ["class", "children"]);
   const { search } = useCommand();
+  const siteLocale = useSiteLocale();
 
   return (
     <Show when={search().trim().length > 0}>
@@ -248,7 +255,7 @@ export const CommandEmpty: Component<CommandEmptyProps> = (props) => {
         )}
         {...rest}
       >
-        {local.children || `No results found for "${search()}".`}
+        {local.children || siteLocale.t("search.noResults", { query: search() })}
       </div>
     </Show>
   );
@@ -343,6 +350,7 @@ export interface CommandFooterProps extends JSX.HTMLAttributes<HTMLDivElement> {
 
 export const CommandFooter: Component<CommandFooterProps> = (props) => {
   const [local, rest] = splitProps(props, ["class", "children"]);
+  const siteLocale = useSiteLocale();
 
   return (
     <div
@@ -358,17 +366,17 @@ export const CommandFooter: Component<CommandFooterProps> = (props) => {
             <Kbd size="sm"><ArrowUp class="w-2.5 h-2.5" /></Kbd>
             <Kbd size="sm"><ArrowDown class="w-2.5 h-2.5" /></Kbd>
           </KbdGroup>
-          <span>Navigate</span>
+          <span>{siteLocale.t("command.navigate")}</span>
         </span>
 
         <span class="flex items-center gap-1">
           <Kbd size="sm"><CornerDownLeft class="w-2.5 h-2.5" /></Kbd>
-          <span>Select</span>
+          <span>{siteLocale.t("command.select")}</span>
         </span>
 
         <span class="flex items-center gap-1">
           <Kbd size="sm">Esc</Kbd>
-          <span>Close</span>
+          <span>{siteLocale.t("command.close")}</span>
         </span>
       </div>
 
