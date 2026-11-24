@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.167.0/config-schema.json",
+  "name": "website",
+  "compatibility_date": "2026-11-24",
+  // The site is static: `bun run build` writes it to dist/.
+  "assets": {
+    "directory": "./dist",
+    // Folio routes unknown paths in the browser and shows its own not-found page.
+    "not_found_handling": "single-page-application"
+  },
+  // Pull requests are deployed as previews with `wrangler preview`.
+  "previews": {}
+}

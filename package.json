@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@kobalte/core": "latest",
-    "@nikala-ui/folio": "^0.15.1",
+    "@nikala-ui/folio": "^0.17.0",
     "@shikijs/langs": "latest",
     "@shikijs/themes": "latest",
     "class-variance-authority": "latest",
