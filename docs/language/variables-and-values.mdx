@@ -1,0 +1,326 @@
+---
+title: Variables and values
+description: Create variables with erg, give them types, change them, and see what the compiler refuses.
+order: 4
+---
+
+A variable is a name for a value. In this page you create variables, change
+them, and learn the few rules the compiler checks. Every example here is a
+whole program. To try one, put it in `src/main.act` of the project from
+[First program](/getting-started/first-program/) and run `actus run`.
+
+## Create a variable
+
+You create a variable with `erg`. Then come the name, an optional type, an
+equals sign and the value:
+
+```actus
+verb main() {
+    erg count: Int = 5;
+    erg doubled = count * 2;
+    erg ready = true;
+    erg greeting = "hello";
+    print(int: count);
+    print(int: doubled);
+    print(bool: ready);
+    print(string: greeting);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+5
+10
+true
+hello
+process exited with status 0
+```
+
+The first line makes `count` with the type `Int`. The next lines leave out the
+type. The compiler works it out from the value: `count * 2` is an `Int`,
+`true` is a `Bool` and `"hello"` is a `String`.
+
+Write the type when you want to be explicit, or when the value alone does not
+say which type you mean. [Numbers](/language/numbers/) shows when that matters.
+
+A `#` starts a comment. The compiler ignores everything from the `#` to the
+end of the line:
+
+```actus
+# This line is a comment.
+verb main() {
+    erg count: Int = 5; # So is the end of this line.
+    print(int: count);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+5
+process exited with status 0
+```
+
+The word `erg` is one of four ownership roles. For a local variable it means:
+this scope owns the value and may change it. The other roles are explained in
+[Ownership roles](/language/ownership-roles/).
+
+## Change a variable
+
+A variable made with `erg` can get a new value. Use `=` to replace the value
+and `+=` (or `-=`, `*=`) to change it in place:
+
+```actus
+verb main() {
+    erg score = 10;
+    score = score + 5;
+    score += 1;
+    print(int: score);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+16
+process exited with status 0
+```
+
+The new value must have the type of the variable. The type does not change
+after the variable is created. If you try to put text into an `Int`, the
+compiler stops before the program runs:
+
+```actus
+verb main() {
+    erg score = 10;
+    score = "ten";
+    print(int: score);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1027] at 3:5: type mismatch for `score`: expected `Int`, found `String`
+```
+
+The message gives the error code, the line and column, and the two types.
+
+## Every variable needs a value
+
+You cannot make a variable and fill it in later. The value is part of the
+line that creates the variable:
+
+```actus
+verb main() {
+    erg total: Int;
+    print(int: total);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E0003] at 2:19: expected `=`, found Semicolon
+```
+
+This message comes from the parser. It expected `=` after the type, so it
+tells you that a value is missing.
+
+## One name, one variable
+
+Inside one verb, each `erg` name can be declared only once. A second `erg`
+with the same name is an error, even inside a nested block. It is also an
+error in a separate block next to the first one:
+
+```actus
+verb main() {
+    erg count = 1;
+    erg count = 2;
+    print(int: count);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1001] at 3:5: duplicate binding `count`
+```
+
+```actus
+verb main() {
+    erg count = 1;
+    if count == 1 {
+        erg count = 2;
+        print(int: count);
+    }
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1001] at 4:9: duplicate binding `count`
+```
+
+Other languages call this _shadowing_. Actus does not have it. Choose a new
+name, or change the existing variable with `=`.
+
+The counter of a `for` loop is the exception. It belongs to the loop, so two
+loops one after the other can both use `i`. You will see this in
+[Conditions and loops](/language/conditions-and-loops/).
+
+## Moving a value
+
+This is the rule that surprises most beginners. When you write
+`erg second = first;`, the value moves from `first` to `second`. The name
+`first` can no longer be used, even though it holds a plain integer:
+
+```actus
+verb main() {
+    erg first = 1;
+    erg second = first;
+    print(int: first);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1005] at 4:16: use of moved binding `first`
+```
+
+If you need both variables, copy the value on purpose with `copy`:
+
+```actus
+verb main() {
+    erg first = 1;
+    erg second = copy(value: abs first);
+    first = 2;
+    print(int: first);
+    print(int: second);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+2
+1
+process exited with status 0
+```
+
+`copy(value: abs first)` makes a new `Int` and leaves `first` as it was. After
+that, `first = 2;` changes only `first`. `copy` works for simple whole-number
+and true-or-false values. It does not work for strings or other values that
+own memory.
+
+The `abs` inside the call is a role. It says that `copy` only looks at
+`first`. You will meet it again in [Verbs](/language/verbs/) and
+[Ownership roles](/language/ownership-roles/).
+
+Writing an expression such as `first * 2` also gives you a new value. It
+reads `first` and does not move it. This is why `erg doubled = count * 2;` in
+the first example left `count` usable.
+
+## Constants
+
+A `const` is a name for a value that is fixed before the program runs. Write
+it outside any verb. Its type is required:
+
+```actus
+const LIMIT: Int = 100;
+
+verb main() {
+    erg next = LIMIT + 1;
+    print(int: LIMIT);
+    print(int: next);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+100
+101
+process exited with status 0
+```
+
+You can read a constant anywhere in the file. You cannot assign to it:
+
+```actus
+const LIMIT: Int = 100;
+
+verb main() {
+    LIMIT = 5;
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1003] at 4:5: undeclared identifier `LIMIT`
+```
+
+The message says that `LIMIT` is undeclared, because assignment only works on
+variables. A constant is not a variable, so there is nothing to assign to.
+
+## Views are read-only
+
+`abs view = ref level;` makes a read-only view of `level`. A view lets you
+look at a value without owning it. You cannot assign to a view:
+
+```actus
+verb main() {
+    erg level = 3;
+    abs view = ref level;
+    print(int: view);
+    view = 4;
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1051] at 5:5: cannot mutate read-only binding `view`
+```
+
+Views have more rules, for example the owner is frozen while a view of it
+exists. [Ownership roles](/language/ownership-roles/) covers them.
+
+## What you learned
+
+- `erg name: Type = value;` creates a variable. The type is optional when
+  the compiler can tell it from the value.
+- You can assign a new value of the same type to an `erg` variable.
+- A variable needs a value when it is created.
+- A name can be declared once in a verb. There is no shadowing.
+- `erg b = a;` moves the value. Use `copy(value: abs a)` to keep `a`.
+- `const` gives a fixed name to a value, and you cannot assign to it.
+
+Next: [Numbers](/language/numbers/).

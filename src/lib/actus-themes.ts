@@ -59,6 +59,7 @@ function actusTokenColors(palette: ActusPalette) {
     { scope: ["entity.name.type.actus"], settings: { foreground: palette.type } },
     { scope: ["entity.name.function.actus"], settings: { foreground: palette.fn } },
     { scope: ["constant.numeric.actus"], settings: { foreground: palette.number } },
+    { scope: ["constant.language.boolean.actus"], settings: { foreground: palette.number } },
     { scope: ["comment.block.documentation.actus"], settings: { foreground: palette.doc } },
     { scope: ["keyword.operator.actus"], settings: { foreground: palette.operator } },
   ];

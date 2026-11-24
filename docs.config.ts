@@ -24,12 +24,51 @@ export default {
   navigation: {
     layout: "sidebar",
     navbar: [
-      { title: "Docs", href: "/docs/" },
-      { title: "Install", href: "/docs/install/" },
+      { title: "Docs", href: "/introduction/" },
+      { title: "Install", href: "/getting-started/install/" },
       { title: "Releases", href: "https://github.com/actus-lang/actus/releases" },
     ],
     sidebar: {
-      nav: "auto",
+      // Explicit list: the folders under docs/ are the categories, and this keeps
+      // their titles in sentence case. A new page needs an entry here.
+      nav: [
+        { title: "Introduction", href: "/introduction", icon: "info" },
+        {
+          title: "Getting started",
+          icon: "rocket",
+          href: "/getting-started",
+          items: [
+            { title: "Install", href: "/getting-started/install" },
+            { title: "First program", href: "/getting-started/first-program" },
+          ],
+        },
+        {
+          title: "Language basics",
+          icon: "book-open",
+          href: "/language",
+          items: [
+            { title: "Variables and values", href: "/language/variables-and-values" },
+            { title: "Numbers", href: "/language/numbers" },
+            { title: "Conditions and loops", href: "/language/conditions-and-loops" },
+            { title: "Verbs", href: "/language/verbs" },
+            { title: "Structs, enums and case", href: "/language/structs-enums-and-case" },
+            { title: "Ownership roles", href: "/language/ownership-roles" },
+            { title: "Errors: Result and Option", href: "/language/errors" },
+            { title: "Printing and input/output", href: "/language/printing-and-io" },
+          ],
+        },
+        {
+          title: "Tools",
+          icon: "wrench",
+          href: "/tools",
+          items: [
+            { title: "Projects and modules", href: "/tools/projects-and-modules" },
+            { title: "Testing", href: "/tools/testing" },
+            { title: "Everyday commands", href: "/tools/everyday-commands" },
+            { title: "Editor support", href: "/tools/editor-support" },
+          ],
+        },
+      ],
       header: true,
       footer: false,
       headerSubtitle: "v0.1.2",

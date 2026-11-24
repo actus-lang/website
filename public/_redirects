@@ -1,0 +1,8 @@
+# The documentation moved out of /docs. These URLs were live before the move.
+# Cloudflare static assets format: source destination status.
+/docs /introduction/ 301
+/docs/ /introduction/ 301
+/docs/install /getting-started/install/ 301
+/docs/install/ /getting-started/install/ 301
+/docs/first-program /getting-started/first-program/ 301
+/docs/first-program/ /getting-started/first-program/ 301
