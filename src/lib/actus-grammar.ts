@@ -1,21 +1,34 @@
 /**
  * Actus syntax highlighting grammar and deterministic tokenizer.
  *
+ * The word lists below follow the Actus 0.1.2 lexer: the keyword table
+ * `keyword_or_identifier` in `src/lexer/scanner/identifiers.rs`, the literal
+ * rules in `src/lexer/scanner/literals.rs` and the operator rules in
+ * `src/lexer/scanner/tokens.rs`. The TextMate grammar and the tokenizer are
+ * built from the same pieces, so they cannot drift apart.
+ *
  * Token classes:
  * - role-erg    : erg
  * - role-abs    : abs
  * - role-ins    : ins
  * - role-dat    : dat
- * - keyword     : verb enum struct pack return if else case for while break
- *                 continue as import open let match
- * - type        : Int Bool Char String Buffer Array Arena Option Result Map Usize
- *                 u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 Void, and any identifier
- *                 starting with an uppercase letter
+ * - keyword     : verb extern unsafe ref drop return loop break continue
+ *                 struct pack serialize enum role perform const dynamic meta
+ *                 open import for repeat in case as if else, a lone `_`, and
+ *                 `unit` right after `open` (a contextual word)
+ * - type        : Int Bool String Buffer Array Map Arena Option Result Region
+ *                 Usize Void VolatileAddress VolatileWriteAddress f32 f64,
+ *                 u1..u128 and i1..i128, and any identifier starting with an
+ *                 uppercase letter
  * - function    : identifier directly followed by "("
- * - number      : integer and float literals including suffixes
+ * - literal     : true false, integers (decimal, or 0x hexadecimal; the
+ *                 suffix is u1..u128 or i1..i128), floats (1.5, 1.5f32,
+ *                 1.5f64) and "strings"
  * - doc         : """ ... """ blocks and # comments
- * - operator    : -> => = + - * / % +% -% *% +| -| *| == != < > <= >= && || ?
- * - punctuation : ( ) { } [ ] , ; : . -> plain text
+ * - operator    : -> => .. = += -= *= /= %= &= |= ^= <<= >>= + - * / % +% -% *%
+ *                 +| -| *| (and their = forms) == != < > <= >= && || & | ^ ~
+ *                 << >> ! ?
+ * - punctuation : ( ) { } [ ] , ; : :: . plain text
  */
 
 export type ActusRole = "erg" | "abs" | "ins" | "dat";
@@ -37,6 +50,105 @@ export interface ActusToken {
   role?: ActusRole;
 }
 
+const ROLE_WORDS = ["erg", "abs", "ins", "dat"] as const;
+
+/** Every keyword of the lexer except the roles, `true`, `false` and `_`. */
+const KEYWORD_WORDS = [
+  "verb",
+  "extern",
+  "unsafe",
+  "ref",
+  "drop",
+  "return",
+  "loop",
+  "break",
+  "continue",
+  "struct",
+  "pack",
+  "serialize",
+  "enum",
+  "role",
+  "perform",
+  "const",
+  "dynamic",
+  "meta",
+  "open",
+  "import",
+  "for",
+  "repeat",
+  "in",
+  "case",
+  "as",
+  "if",
+  "else",
+] as const;
+
+const BOOLEAN_WORDS = ["true", "false"] as const;
+
+/** Named types. `u1..u128` and `i1..i128` are matched by INTEGER_TYPE. */
+const TYPE_WORDS = [
+  "Int",
+  "Bool",
+  "String",
+  "Buffer",
+  "Array",
+  "Map",
+  "Arena",
+  "Option",
+  "Result",
+  "Region",
+  "Usize",
+  "Void",
+  "VolatileAddress",
+  "VolatileWriteAddress",
+  "f32",
+  "f64",
+] as const;
+
+// Regular expression sources shared by the TextMate grammar and the tokenizer.
+const INTEGER_TYPE = "[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])";
+const DOC_PATTERN = '"""[\\s\\S]*?"""|#[^\\n]*';
+const STRING_PATTERN = '"(?:[^"\\\\\\n]|\\\\.)*"';
+const NUMBER_PATTERN = `0[xX][0-9A-Fa-f]+|[0-9]+\\.[0-9]+(?:f32|f64)?|[0-9]+(?:${INTEGER_TYPE})?`;
+const OPERATOR_PATTERN = [
+  "<<=",
+  ">>=",
+  "\\+%=",
+  "-%=",
+  "\\*%=",
+  "\\+\\|=",
+  "-\\|=",
+  "\\*\\|=",
+  "\\+%",
+  "-%",
+  "\\*%",
+  "\\+\\|",
+  "-\\|",
+  "\\*\\|",
+  "->",
+  "=>",
+  "\\.\\.",
+  "<<",
+  ">>",
+  "==",
+  "!=",
+  "<=",
+  ">=",
+  "&&",
+  "\\|\\|",
+  "\\+=",
+  "-=",
+  "\\*=",
+  "/=",
+  "%=",
+  "&=",
+  "\\|=",
+  "\\^=",
+  "[=+\\-*/%<>?!&|^~]",
+].join("|");
+
+const words = (list: readonly string[]) => `\\b(?:${list.join("|")})\\b`;
+
 export const actusTextMateGrammar = {
   id: "actus",
   name: "actus",
@@ -44,33 +156,37 @@ export const actusTextMateGrammar = {
   patterns: [
     {
       name: "comment.block.documentation.actus",
-      match: '"""[\\s\\S]*?"""|#[^\\n]*',
+      match: DOC_PATTERN,
     },
     {
-      name: "keyword.other.role.erg.actus",
-      match: "\\berg\\b",
+      name: "string.quoted.double.actus",
+      match: STRING_PATTERN,
     },
-    {
-      name: "keyword.other.role.abs.actus",
-      match: "\\babs\\b",
-    },
-    {
-      name: "keyword.other.role.ins.actus",
-      match: "\\bins\\b",
-    },
-    {
-      name: "keyword.other.role.dat.actus",
-      match: "\\bdat\\b",
-    },
+    ...ROLE_WORDS.map((role) => ({
+      name: `keyword.other.role.${role}.actus`,
+      match: `\\b${role}\\b`,
+    })),
     {
       name: "keyword.control.actus",
-      match:
-        "\\b(?:verb|enum|struct|pack|return|if|else|case|for|while|break|continue|as|import|open|let|match)\\b",
+      match: words(KEYWORD_WORDS),
+    },
+    {
+      // `unit` is a keyword only between `open` and a name: `open unit name;`.
+      name: "keyword.control.actus",
+      match: "(?<=\\bopen )unit(?= +[A-Za-z_])",
+    },
+    {
+      // A lone `_` is the wildcard pattern.
+      name: "keyword.control.actus",
+      match: "(?<![A-Za-z0-9_])_(?![A-Za-z0-9_])",
+    },
+    {
+      name: "constant.language.boolean.actus",
+      match: words(BOOLEAN_WORDS),
     },
     {
       name: "entity.name.type.actus",
-      match:
-        "\\b(?:Int|Bool|Char|String|Buffer|Array|Arena|Option|Result|Map|Usize|u8|u16|u32|u64|i8|i16|i32|i64|f32|f64|Void|[A-Z][A-Za-z0-9_]*)\\b",
+      match: `\\b(?:${TYPE_WORDS.join("|")}|${INTEGER_TYPE}|[A-Z][A-Za-z0-9_]*)\\b`,
     },
     {
       name: "entity.name.function.actus",
@@ -78,63 +194,22 @@ export const actusTextMateGrammar = {
     },
     {
       name: "constant.numeric.actus",
-      match:
-        "\\b\\d+(?:_\\d+)*(?:\\.\\d+(?:_\\d+)*)?(?:u8|u16|u32|u64|usize|i8|i16|i32|i64|isize|f32|f64)?\\b",
+      match: `\\b(?:${NUMBER_PATTERN})\\b`,
     },
     {
       name: "keyword.operator.actus",
-      match:
-        "->|=>|\\+%|-%|\\*%|\\+\\||-\\||\\*\\||==|!=|<=|>=|&&|\\|\\||[=+\\-*/%<>?]",
+      match: OPERATOR_PATTERN,
     },
   ],
-} as const;
+};
 
-const ROLES = new Set<string>(["erg", "abs", "ins", "dat"]);
-
-const KEYWORDS = new Set<string>([
-  "verb",
-  "enum",
-  "struct",
-  "pack",
-  "return",
-  "if",
-  "else",
-  "case",
-  "for",
-  "while",
-  "break",
-  "continue",
-  "as",
-  "import",
-  "open",
-  "let",
-  "match",
-]);
-
-const TYPES = new Set<string>([
-  "Int",
-  "Bool",
-  "Char",
-  "String",
-  "Buffer",
-  "Array",
-  "Arena",
-  "Option",
-  "Result",
-  "Map",
-  "Usize",
-  "u8",
-  "u16",
-  "u32",
-  "u64",
-  "i8",
-  "i16",
-  "i32",
-  "i64",
-  "f32",
-  "f64",
-  "Void",
-]);
+const ROLES = new Set<string>(ROLE_WORDS);
+const KEYWORDS = new Set<string>(KEYWORD_WORDS);
+const BOOLEANS = new Set<string>(BOOLEAN_WORDS);
+const TYPES = new Set<string>(TYPE_WORDS);
+const INTEGER_TYPE_RE = new RegExp(`^${INTEGER_TYPE}$`);
+const OPEN_BEFORE_RE = /(?:^|[^A-Za-z0-9_])open $/;
+const NAME_AFTER_RE = /^ +[A-Za-z_]/;
 
 function escapeHtml(str: string): string {
   return str
@@ -159,8 +234,10 @@ function createStyledNode(className: string, text: string): any {
   return render;
 }
 
-const TOKEN_REGEX =
-  /("""[\s\S]*?"""|#[^\n]*)|(\b\d+(?:_\d+)*(?:\.\d+(?:_\d+)*)?(?:u8|u16|u32|u64|usize|i8|i16|i32|i64|isize|f32|f64)?\b)|(->|=>|\+%|-%|\*%|\+\||-\||\*\||==|!=|<=|>=|&&|\|\||[=+\-*/%<>?])|(\b[A-Za-z_][A-Za-z0-9_]*\b)/g;
+const TOKEN_REGEX = new RegExp(
+  `(${DOC_PATTERN})|(${STRING_PATTERN})|(\\b(?:${NUMBER_PATTERN})\\b)|(${OPERATOR_PATTERN})|(\\b[A-Za-z_][A-Za-z0-9_]*\\b)`,
+  "g",
+);
 
 let observerInstalled = false;
 
@@ -195,11 +272,11 @@ export function tokenizeActus(source: string): ActusToken[] {
     }
 
     const full = match[0];
-    const [doc, num, op, ident] = [match[1], match[2], match[3], match[4]];
+    const [doc, str, num, op, ident] = [match[1], match[2], match[3], match[4], match[5]];
 
     if (doc !== undefined) {
       tokens.push({ kind: "doc", value: full, text: full });
-    } else if (num !== undefined) {
+    } else if (str !== undefined || num !== undefined) {
       tokens.push({ kind: "literal", value: full, text: full });
     } else if (op !== undefined) {
       tokens.push({
@@ -216,9 +293,17 @@ export function tokenizeActus(source: string): ActusToken[] {
           text: full,
           role: ident as ActusRole,
         });
-      } else if (KEYWORDS.has(ident)) {
+      } else if (
+        KEYWORDS.has(ident) ||
+        ident === "_" ||
+        (ident === "unit" &&
+          OPEN_BEFORE_RE.test(source.slice(Math.max(0, index - 6), index)) &&
+          NAME_AFTER_RE.test(source.slice(index + full.length)))
+      ) {
         tokens.push({ kind: "keyword", value: full, text: full });
-      } else if (TYPES.has(ident) || /^[A-Z]/.test(ident)) {
+      } else if (BOOLEANS.has(ident)) {
+        tokens.push({ kind: "literal", value: full, text: full });
+      } else if (TYPES.has(ident) || INTEGER_TYPE_RE.test(ident) || /^[A-Z]/.test(ident)) {
         tokens.push({ kind: "type", value: full, text: full });
       } else if (nextChar === "(") {
         tokens.push({
