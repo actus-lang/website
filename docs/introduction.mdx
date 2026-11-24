@@ -1,5 +1,6 @@
 ---
 title: Introduction
+icon: info
 description: What Actus is, what it is for, and what state it is in.
 order: 1
 ---
@@ -9,7 +10,7 @@ strict on purpose: the compiler asks you to say how each value is used, and
 it refuses programs that use values in a way you did not say.
 
 This page explains what that means. If you would rather start typing,
-go to [Install](/docs/install/) and then [First program](/docs/first-program/).
+go to [Install](/getting-started/install/) and then [First program](/getting-started/first-program/).
 
 ## What Actus is
 
@@ -46,7 +47,7 @@ Running this program prints `42`.
 multiplication does not fit in its type, the program stops with an error.
 It does not quietly wrap around. When you do want wrapping or saturating
 arithmetic, you write it with a different operator: `+%` wraps and `+|`
-saturates. The [first program](/docs/first-program/#a-runtime-error) page
+saturates. The [first program](/getting-started/first-program/#a-runtime-error) page
 shows what the error looks like.
 
 **Native code through LLVM.** The compiler produces native object files and
@@ -71,7 +72,9 @@ is not yet a good base for work that must stay the same for years.
 
 ## Where to go next
 
-1. [Install](/docs/install/) Actus on Linux, macOS or Windows.
-2. Write and run your [first program](/docs/first-program/).
-3. Browse the [releases](https://github.com/actus-lang/actus/releases) to see
+1. [Install](/getting-started/install/) Actus on Linux, macOS or Windows.
+2. Write and run your [first program](/getting-started/first-program/).
+3. Learn the basics, starting with
+   [Variables and values](/language/variables-and-values/).
+4. Browse the [releases](https://github.com/actus-lang/actus/releases) to see
    what is new.

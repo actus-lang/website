@@ -1,0 +1,464 @@
+---
+title: Numbers
+description: Integer types, literals, arithmetic that stops on overflow, wrapping and saturating operators, and conversions with as.
+order: 5
+---
+
+Actus works with whole numbers. This page shows the integer types, how to
+write number literals, what happens when a result does not fit, and how to
+change a number from one type to another.
+
+## Integer types
+
+Every integer has a type. The type says how many bits the number uses and
+whether it can be negative.
+
+| Type    | Bits and sign          | Smallest and largest value                  |
+| ------- | ---------------------- | ------------------------------------------- |
+| `Int`   | 32, signed             | -2147483648 to 2147483647                   |
+| `i8`    | 8, signed              | -128 to 127                                 |
+| `i16`   | 16, signed             | -32768 to 32767                             |
+| `i32`   | 32, signed             | -2147483648 to 2147483647                   |
+| `i64`   | 64, signed             | -9223372036854775808 to 9223372036854775807 |
+| `u8`    | 8, unsigned            | 0 to 255                                    |
+| `u16`   | 16, unsigned           | 0 to 65535                                  |
+| `u32`   | 32, unsigned           | 0 to 4294967295                             |
+| `u64`   | 64, unsigned           | 0 to 18446744073709551615                   |
+| `Usize` | size of an address, unsigned | 0 and up. Used for positions in arrays and buffers |
+
+`Int` is the default whole-number type. A number you write without a type,
+such as `5`, is an `Int` unless the context says otherwise. Use `Int` for
+counters, exit statuses and small calculations. Use a fixed width such as
+`u8` or `u32` when the width is part of the job, for example for a byte in a
+file, a field of a message or a hardware register.
+
+Other widths from 1 to 128 bits also exist, such as `u16` and `i128`. This
+page uses the common ones.
+
+```actus
+verb main() {
+    erg small: i8 = -100i8;
+    erg byte: u8 = 255u8;
+    erg medium: i16 = 30000i16;
+    erg plain: Int = 2147483647;
+    erg index: Usize = 3;
+    print(int: small as Int);
+    print(int: byte as Int);
+    print(int: medium as Int);
+    print(int: plain);
+    print(int: index as Int);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+-100
+255
+30000
+2147483647
+3
+process exited with status 0
+```
+
+`print(int: ...)` takes an `Int`. Every other integer type is converted with
+`as Int` first, as the program above does. Without it, the compiler refuses:
+
+```actus
+verb main() {
+    erg byte: u8 = 255u8;
+    print(int: byte);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1021] at 3:16: invalid `int` argument in intrinsic `print`
+```
+
+You will find out more about `as` in [Convert with as](#convert-with-as).
+
+## Number literals
+
+A literal is a number written in the code. Add a suffix to give it a type
+directly: `200u8` is a `u8`, `5i64` is an `i64`. Without a suffix, a literal
+takes the type the context asks for, if the value fits. Hexadecimal literals
+start with `0x`.
+
+```actus
+verb main() {
+    erg with_suffix = 200u8;
+    erg from_context: u8 = 200;
+    erg hex: Int = 0xFF;
+    print(int: with_suffix as Int);
+    print(int: from_context as Int);
+    print(int: hex);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+200
+200
+255
+process exited with status 0
+```
+
+A literal that does not fit its type is an error before the program runs:
+
+```actus
+verb main() {
+    erg level: u8 = 300;
+    print(int: level as Int);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1068] at 2:5: literal `300` is outside the range of `u8`
+```
+
+## Arithmetic
+
+The usual operators work on integers: `+`, `-`, `*`, `/` and `%` for the
+remainder. A minus sign in front of a number negates it. Division of integers
+drops the fraction.
+
+```actus
+verb main() {
+    erg a = 7;
+    erg b = 2;
+    print(int: a + b);
+    print(int: a - b);
+    print(int: a * b);
+    print(int: a / b);
+    print(int: a % b);
+    print(int: -a);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+9
+5
+14
+3
+1
+-7
+process exited with status 0
+```
+
+`7 / 2` is `3` and `7 % 2` is `1`.
+
+## Overflow stops the program
+
+A number type has a largest and a smallest value. If a calculation goes past
+them, Actus does not quietly wrap around and give you a wrong number. The
+program stops with an error:
+
+```actus
+verb main() {
+    erg count: Int = 2147483647;
+    print(string: "adding 1 to the largest Int");
+    count = count + 1;
+    print(string: "done");
+}
+```
+
+```bash
+actus run
+```
+
+```text
+adding 1 to the largest Int
+error: integer overflow at src/main.act:4:13
+process exited with status 101
+```
+
+The message names the problem and the place: file, line and column. The first
+line was printed, then the program stopped at the addition, so `done` never
+appears. The status 101 is the status Actus uses when a runtime check fails.
+You saw the same in [First program](/getting-started/first-program/#a-runtime-error).
+
+This applies to `+`, `-` and `*`, to negation and to `+=`, `-=` and `*=`. It
+applies to unsigned types too. A `u8` cannot go below 0:
+
+```actus
+verb main() {
+    erg have: u8 = 5u8;
+    erg need: u8 = 10u8;
+    print(string: "taking 10 from 5");
+    erg left = have - need;
+    print(int: left as Int);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+taking 10 from 5
+error: integer overflow at src/main.act:5:16
+process exited with status 101
+```
+
+Division and remainder by zero stop the program in the same way:
+
+```actus
+verb main() {
+    erg total = 100;
+    erg parts = 0;
+    print(string: "dividing");
+    print(int: total / parts);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+dividing
+error: division by zero at src/main.act:5:16
+process exited with status 101
+```
+
+When the compiler can already see the problem in the code, it refuses the
+program before it runs. The message also names the way out:
+
+```actus
+verb main() {
+    print(int: 2147483647 + 1);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1138] at 2:16: constant `+` overflows `Int`; use `+%` to wrap or `+|` to saturate
+```
+
+## Wrap or saturate on purpose
+
+Sometimes wrapping around is what you want, for example in a checksum or a
+counter that starts again at zero. Sometimes you want a value to stop at the
+largest or smallest number. You ask for these with different operators.
+
+| Operator       | Meaning                                        | Example for `u8`        |
+| -------------- | ---------------------------------------------- | ----------------------- |
+| `+%` `-%` `*%` | wrap around, like a clock                      | `250u8 +% 10u8` is `4`  |
+| `+\|` `-\|` `*\|` | stop at the smallest or largest value (saturate) | `250u8 +\| 10u8` is `255` |
+
+There are also `+%=`, `-%=` and `*%=` for changing a variable in place.
+
+```actus
+verb main() {
+    erg top: u8 = 250u8;
+    erg low: u8 = 5u8;
+    erg tiny: i8 = 120i8;
+    print(int: (top +% 10u8) as Int);
+    print(int: (top +| 10u8) as Int);
+    print(int: (low -% 10u8) as Int);
+    print(int: (low -| 10u8) as Int);
+    print(int: (tiny *% 2i8) as Int);
+    print(int: (tiny *| 2i8) as Int);
+    top +%= 10u8;
+    print(int: top as Int);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+4
+255
+251
+0
+-16
+127
+4
+process exited with status 0
+```
+
+Read the output line by line:
+
+- `250 +% 10` wraps to 4, and `250 +| 10` stops at 255.
+- `5 -% 10` wraps down to 251, and `5 -| 10` stops at 0.
+- For the signed `i8`, `120 *% 2` wraps to -16, and `120 *| 2` stops at 127.
+- The last line is `top +%= 10u8`, which changes `top` in place to 4.
+
+Because the plain operators always check, you can read a plain `+` as "this
+must fit". When you see `+%` or `+|`, the author chose wrapping or clamping on
+purpose.
+
+## Convert with as
+
+Actus does not turn one integer type into another by itself. Putting a `u8`
+into an `Int` variable is an error:
+
+```actus
+verb main() {
+    erg small: u8 = 10u8;
+    erg wide: Int = small;
+    print(int: wide);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1027] at 3:5: type mismatch for `wide`: expected `Int`, found `u8`
+```
+
+Say what you mean with `as`:
+
+```actus
+verb main() {
+    erg small: u8 = 10u8;
+    erg wide: Int = small as Int;
+    erg big: i64 = wide as i64;
+    erg product: i64 = big * 400000000i64;
+    print(int: wide);
+    print(int: (product / 1000000000i64) as Int);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+10
+4
+process exited with status 0
+```
+
+Here the `u8` becomes an `Int`, then an `i64`. The `i64` holds
+`10 * 400000000`, which is too large for an `Int`. The program then divides
+the result and converts it back, because `print(int: ...)` needs an `Int`.
+
+Comparisons need two numbers of the same type as well. Convert one side with
+`as`:
+
+```actus
+verb main() {
+    erg signed: i8 = -5i8;
+    erg unsigned: u8 = 5u8;
+    print(bool: signed < unsigned);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1025] at 4:26: type mismatch for `operands` in `relational operator`: expected `i8`, found `u8`
+```
+
+```actus
+verb main() {
+    erg signed: i8 = -5i8;
+    erg unsigned: u8 = 5u8;
+    print(bool: signed < (unsigned as i8));
+    print(bool: signed == -5i8);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+true
+true
+process exited with status 0
+```
+
+### Casts are checked
+
+An `as` that would change the value is not allowed. The compiler checks the
+range of the target type. When the value is only known while the program
+runs, the check also happens then, and the program stops:
+
+```actus
+verb main() {
+    erg value: Int = 300;
+    print(string: "casting 300 to u8");
+    erg narrow: u8 = value as u8;
+    print(int: narrow as Int);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+casting 300 to u8
+error: integer value out of range at src/main.act:4:22
+process exited with status 101
+```
+
+```actus
+verb main() {
+    erg value: Int = -1;
+    print(string: "casting -1 to u32");
+    erg unsigned: u32 = value as u32;
+    print(int: unsigned as Int);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+casting -1 to u32
+error: integer value out of range at src/main.act:4:25
+process exited with status 101
+```
+
+300 does not fit in a `u8`, and -1 does not fit in an unsigned type. Actus
+reports `integer value out of range` instead of cutting the number.
+
+## Decimal numbers
+
+The type list of the language reference also names `f32` and `f64`, for
+decimal numbers, with the note that they are for places where the backend and
+the contract support them. The programs in this guide use whole numbers only.
+In 0.1.2 support for these types is not complete. For example, adding to an
+`f64` variable is rejected. Do not build on them yet.
+
+## What you learned
+
+- `Int` is a 32-bit signed integer. Use `i8` to `i64`, `u8` to `u64` and
+  `Usize` when you need another size or sign.
+- A suffix such as `200u8` gives a literal its type.
+- `+`, `-` and `*` stop the program when the result does not fit. So do
+  division by zero and unsigned results below zero.
+- `+%` wraps around and `+|` saturates, when you want that.
+- `as` converts between integer types, and it checks the range.
+
+Next: [Conditions and loops](/language/conditions-and-loops/).

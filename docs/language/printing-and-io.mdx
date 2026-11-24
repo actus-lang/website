@@ -1,0 +1,280 @@
+---
+title: Printing and input/output
+description: The print and eprint forms, which ones end the line, and the basics of std::io for printing and reading a line.
+order: 11
+---
+
+Almost every program in this guide used `print`. This page lists the ways to
+print, explains the two output streams, and shows how to read a line that a
+person types.
+
+## The print forms
+
+`print` has a label before the colon that says what kind of value you give it.
+You used `string:` and `int:` already. These are the forms:
+
+| Form                              | Prints                                                  |
+| --------------------------------- | ------------------------------------------------------- |
+| `print(string: text)`             | a `String`                                              |
+| `print(int: number)`              | an `Int`                                                |
+| `print(byte: number)`             | a `u8` as a decimal number                              |
+| `print(bool: flag)`               | `true` or `false`                                       |
+| `print(format: template, int: n)` | the template with `{}` replaced by an `Int`             |
+| `print(format: template, bool: b)` | the template with `{}` replaced by `true` or `false`   |
+| `print(buffer: abs bytes)`        | the bytes of a `Buffer`, exactly as they are            |
+
+All of them end the line, except `print(buffer: ...)`, which does not.
+
+```actus
+verb main() {
+    erg level: u8 = 200u8;
+    erg ready = true;
+    print(string: "text");
+    print(int: 42);
+    print(byte: level);
+    print(bool: ready);
+    print(format: "{} apples", int: 3);
+    print(format: "ready: {}", bool: ready);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+text
+42
+200
+true
+3 apples
+ready: true
+process exited with status 0
+```
+
+Remember that `print(int: ...)` only takes an `Int`. To print another integer
+type, convert it first with `as Int`, as shown in [Numbers](/language/numbers/).
+`print(byte: ...)` is the form for a `u8`.
+
+In a `format:` template, `{}` marks the place of the value. The template has
+one `{}`, and the value after it is either an `int:` or a `bool:`.
+
+### Bytes
+
+A `Buffer` is a block of bytes. `Buffer[0]` makes an empty one, and
+`append(bytes, 72u8)` adds one byte. The number 72 is the letter `H` and 105 is
+`i`. `print(buffer: abs bytes)` writes the bytes without adding a newline, so
+the next print continues on the same line:
+
+```actus
+verb main() {
+    erg bytes = Buffer[0];
+    append(bytes, 72u8);
+    append(bytes, 105u8);
+    print(buffer: abs bytes);
+    print(string: "|");
+    print(buffer: abs bytes);
+    print(string: "|");
+}
+```
+
+```bash
+actus run
+```
+
+```text
+Hi|
+Hi|
+process exited with status 0
+```
+
+The first `Hi` is followed by `|` on the same line. That `|` comes from a
+`print(string: ...)`, which then ends the line.
+
+## Two output streams: print and eprint
+
+A program has two places to write to. `print` writes to the standard output,
+which is where normal results go. `eprint` writes to the standard error,
+which is for messages about problems. In a terminal you see both. When you
+redirect the output to a file or to another program, the two streams can be
+separated.
+
+`eprint` takes the same labels as `print`: `string:`, `int:`, `byte:` and
+`bool:`. It also ends the line.
+
+```actus
+verb main() {
+    print(string: "to stdout");
+    eprint(string: "to stderr");
+    eprint(int: 7);
+    eprint(bool: false);
+    print(int: 8);
+}
+```
+
+```bash
+actus run 2>/dev/null
+```
+
+```text
+to stdout
+8
+```
+
+The first command throws away the standard error, so only `print` lines show.
+Now the other way round:
+
+```bash
+actus run >/dev/null
+```
+
+```text
+to stderr
+7
+false
+process exited with status 0
+```
+
+Here only the standard error remains. The last line, `process exited with
+status 0`, is not printed by your program. It is printed by `actus run` on
+the standard error, after your program ends.
+
+## std::io
+
+The forms above work in every program. For more control, there is the library
+module `std::io`. Add this to the top of a file to use it:
+
+```actus
+import {
+    open std::io,
+};
+```
+
+`std::io` is part of the standard library. It is available when the
+`Actus.toml` of your project says `runtime = "std"`, which is the setting a
+new project from `actus new` has. Without it the compiler reports that the
+module is not part of the build.
+
+### Printing without a newline
+
+`std::io` has verbs for text that give you the choice of ending the line:
+
+| Verb                  | What it does                                          |
+| --------------------- | ----------------------------------------------------- |
+| `print(abs text)`     | writes a `String` and no newline                      |
+| `println(abs text)`   | writes a `String` and a newline                       |
+| `printb(text: abs buffer)`   | writes a `Buffer` and no newline               |
+| `printlnb(text: abs buffer)` | writes a `Buffer`, a newline, and flushes      |
+| `flush()`             | writes out everything that is waiting                 |
+
+The text must be in a variable, because the argument has a role: `abs first`.
+
+```actus
+import {
+    open std::io,
+};
+
+verb main() {
+    erg first = "no newline, ";
+    erg second = "still the same line, ";
+    erg third = "now a newline";
+    print(abs first);
+    print(abs second);
+    println(abs third);
+    println(abs first);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+no newline, still the same line, now a newline
+no newline, 
+process exited with status 0
+```
+
+The first two `print` calls and the `println` build one line. The last
+`println` makes a second line. Output that does not end in a newline is
+written out when the program ends. `flush()` writes it out earlier, which
+matters when you want a prompt to appear before the program waits for input.
+
+### Reading a line
+
+`read_line` reads one line from the standard input into a `Buffer`. The buffer
+belongs to you, so you lend it with `ins`, as in
+[Ownership roles](/language/ownership-roles/). `read_line` returns a `Result`:
+`Ok` when it read something, `Err` with an `IoError` when it did not. When
+there is no more input, the error is `IoError.EndOfStream`.
+
+```actus
+import {
+    open std::io,
+};
+
+verb main() -> Int {
+    erg line = Buffer[0];
+    erg result = read_line(buffer: ins line);
+    return case dat result {
+        Result.Ok(_) => {
+            printlnb(text: abs line);
+            return 0;
+        },
+        Result.Err(error) => case dat error {
+            IoError.EndOfStream => {
+                eprint(string: "no input");
+                return 2;
+            },
+            _ => {
+                eprint(string: "read failed");
+                return 1;
+            },
+        },
+    };
+}
+```
+
+```bash
+echo "hello there" | actus run
+```
+
+```text
+hello there
+process exited with status 0
+```
+
+The command line shows how to give the program some input: `echo` writes a
+line and the `|` sends it to the standard input of `actus run`. The program
+echoed the line with `printlnb`.
+
+Now run it with no input, as if the user closed the input at once:
+
+```bash
+actus run < /dev/null
+```
+
+```text
+no input
+process exited with status 2
+```
+
+This time `read_line` returned `EndOfStream`. The program wrote a message to
+the standard error and returned 2, which is the exit status you see in the last
+line. Any other kind of `IoError` is handled by the `_` arm, which returns 1.
+The program decides what each outcome means. The `Result` type and `case` are
+explained in [Errors: Result and Option](/language/errors/).
+
+## What you learned
+
+- `print(string: ...)`, `int:`, `byte:`, `bool:` and `format:` print a value
+  and end the line. `print(buffer: ...)` does not.
+- `eprint` writes to the standard error with the same `string:`, `int:`,
+  `byte:` and `bool:` labels.
+- `import { open std::io, };` adds `println`, `printb`, `flush`, `read_line`
+  and more, for projects that use `runtime = "std"`.
+- `read_line(buffer: ins line)` reads a line and returns a `Result`.
+
+You have now seen the basics of the language. Go back to the
+[Introduction](/introduction/) for the bigger picture, or read the other pages again
+with your own programs in mind.
