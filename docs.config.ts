@@ -71,8 +71,8 @@ export default {
       ],
       header: true,
       footer: false,
-      headerSubtitle: "v0.1.3",
-      footerText: "Actus 0.1.3",
+      headerSubtitle: "v0.1.4",
+      footerText: "Actus 0.1.4",
     },
   },
   shiki: {

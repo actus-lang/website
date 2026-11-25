@@ -317,14 +317,19 @@ actus check
 ```
 
 ```text
-/home/you/shapes/src/main.act: error[E1109] at 5:16: private declaration `doubled` from module `geometry` is not exported by facade `/home/you/shapes/src/geometry/geometry.act`; help: mark `doubled` as `open` in its module to export it
+/home/you/shapes/src/main.act: error[E1109] at 5:16: private declaration `doubled` from module `geometry` is not exported by facade `/home/you/shapes/src/geometry/geometry.act`; help: `doubled` is already `open`, but the facade exports `helpers` only to its unit; to export it, change `open unit helpers;` to `open helpers;` in `/home/you/shapes/src/geometry/geometry.act`
 ```
 
-The help line suggests `open`, but `doubled` already has it. What is missing is
-in the facade: it opened the file with `open unit`, which is for the module
-only. If other code should see `doubled`, change the facade to `open helpers;`.
-Use plain `open` for what other code should see. Use `open unit` for what only
-the module should see.
+The help line names the real cause. `doubled` already has `open`, but the
+facade opened its file with `open unit`, which is for the module only. If other
+code should see `doubled`, change the facade to `open helpers;`, as the help
+says. Use plain `open` for what other code should see. Use `open unit` for what
+only the module should see.
+
+The help line changes with the cause. A verb without `open` gets the help you
+saw for `describe`. A verb with `open` in a file that the facade does not list
+at all gets a third line. It says that the facade does not export the file and
+tells you to add `open helpers;` to the facade, with the path of the facade.
 
 ## The standard library
 
@@ -358,7 +363,7 @@ process exited with status 0
 When you import more than one module, `actus fmt` puts them in one block, as
 above. Inside the block, each name is a module path. `std::io` becomes `io`.
 
-Among the standard modules of Actus 0.1.3 are `std::io`, `std::fs`,
+Among the standard modules of Actus 0.1.4 are `std::io`, `std::fs`,
 `std::path`, `std::process`, `std::string` and `std::time`. They need
 `runtime = "std"`. The page [Printing and input/output](/language/printing-and-io/)
 shows `std::io`.
@@ -457,7 +462,7 @@ name = "mathkit"
 version = "0.1.0"
 source = "path"
 path = "../mathkit"
-checksum = "4f420ae0de68c9bb"
+checksum = "59848c64185c3065"
 ```
 
 Actus creates the file by itself when it is missing. When the file is there
