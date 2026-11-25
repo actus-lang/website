@@ -28,7 +28,7 @@ actus --version
 ```
 
 ```text
-actus 0.1.2 (b49bcaab3925)
+actus 0.1.3 (1062a0d7f998)
 llvm 23.1.2 verified llvm-23.1.2-actus-2 sha256:3dfe69ed3a2f1cb86e65c417ead3552d6dae6350b70947c3c35ff47cc0adfddc
 host x86_64-unknown-linux-gnu
 backends llvm, cranelift
@@ -118,7 +118,19 @@ LLVM is the default backend and the one to use. `--backend cranelift` selects
 the other code generator that the compiler contains. A backend that is not
 available is an error. Actus never switches to the other one by itself.
 
-An option that Actus does not know is reported before anything is built:
+An option that Actus does not know is reported before anything is built.
+This is true for every command, not only `build`. The command exits with
+status 2:
+
+```bash
+actus build --fast
+```
+
+```text
+error: unknown option `--fast` for `actus build`
+```
+
+A value that Actus does not know is reported in the same way:
 
 ```bash
 actus build --profile fast
@@ -203,15 +215,21 @@ actus fmt
 ```
 
 ```text
-formatted `./src/geometry/geometry.act`
-formatted `./src/geometry/helpers.act`
-formatted `./src/geometry/rect.act`
-formatted `./src/main.act`
-formatted `./tests/geometry/rect.act`
+`./src/geometry/geometry.act` is already formatted
+`./src/geometry/helpers.act` is already formatted
+`./src/geometry/rect.act` is already formatted
+`./src/main.act` is already formatted
+`./tests/geometry/rect.act` is already formatted
+formatted 0 files, 5 already formatted
 ```
 
-The command prints `formatted` for every file it went through, also for a file
-that did not change. To only check, add `--check`. Nothing is written, and the
+Here every file was tidy already, so the command reports `is already formatted`
+for each one and does not rewrite it. A file that it did change is reported as
+`formatted` with its path, and the last line counts both kinds. For example,
+after one file was untidy, the end of the output is
+`formatted 1 file, 4 already formatted`.
+
+To only check, add `--check`. Nothing is written, and the
 exit status is 1 if a file needs formatting:
 
 ```bash
@@ -236,7 +254,7 @@ actus fmt src/main.act
 ```
 
 ```text
-formatted `src/main.act`
+`src/main.act` is already formatted
 ```
 
 The formatter also puts several `import` lines into one block and adds a
@@ -298,18 +316,18 @@ actus check --strict
 checked `/home/you/shapes/src/main.act` successfully (strict)
 ```
 
-`run`, `fmt` and `watch` do not take `--strict`. In 0.1.2, `actus run` does
-not say that the option is unknown. It reads `--strict` as the name of a file:
+`run`, `fmt` and `watch` do not take `--strict`. They report it as an unknown
+option and exit with status 2:
 
 ```bash
 actus run --strict
 ```
 
 ```text
-error: cannot read `--strict`: No such file or directory (os error 2)
+error: unknown option `--strict` for `actus run`; `--strict` is an option of `actus check`, `actus build`, `actus test` and `actus conformance`
 ```
 
-In 0.1.2 the difference you see is that strict mode applies size limits and
+In 0.1.3 the difference you see is that strict mode applies size limits and
 treats every warning as an error. Normal mode does not look at the size.
 The limits are:
 

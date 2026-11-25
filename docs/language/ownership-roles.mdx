@@ -130,11 +130,13 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1011] at 4:5: cannot move frozen binding `n`
+/home/you/hello/src/main.act: error[E1011] at 4:5: cannot assign to frozen binding `n`: it is borrowed by a live `abs` view and cannot change until the view ends
 ```
 
-The message says "move" for any change to a frozen value. The view `view`
-comes from `ref n`, so `n += 1;` is not allowed while `view` is in scope.
+The message names what you tried (here, assigning to `n`) and why it is not
+allowed. The view `view` comes from `ref n`, so `n += 1;` is not allowed while
+`view` is in scope. If you try to move `n` instead, for example with
+`erg other = n;`, the message is the shorter `cannot move frozen binding`.
 
 ### A view cannot outlive its owner
 
@@ -428,7 +430,7 @@ These are the errors from this page. Each is a promise that was broken:
 | Message                                              | What happened                                            |
 | ---------------------------------------------------- | -------------------------------------------------------- |
 | `cannot mutate read-only binding`                    | A change through `abs`.                                  |
-| `cannot move frozen binding`                         | A change to a value while a view of it exists.           |
+| `cannot assign to frozen binding`, `cannot move frozen binding` | A change to a value, or a move of it, while a view of it exists. |
 | `exclusive loan aliases resource ... more than once` | Two loans, or a loan and a view, of the same variable.   |
 | `argument does not satisfy role of ...`              | The role in the call does not match the declaration.     |
 | `use of moved binding`                               | A value used after it was moved.                         |

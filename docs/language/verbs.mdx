@@ -286,6 +286,30 @@ actus check
 You do not have to use a returned value. Calling `square(n: abs five);` on
 a line of its own runs the verb and drops the result.
 
+The other way round does not work. A verb without a return type, such as
+`greet`, gives nothing back, so its call cannot be used as a value:
+
+```actus
+verb greet() {
+    print(string: "Hello!");
+}
+
+verb main() {
+    erg result = greet();
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1141] at 6:18: `greet` returns nothing, so its call has no value to bind or use; call it as a statement on its own
+```
+
+The same error appears when you pass such a call as an argument, use it in an
+expression or return it. Write `greet();` on a line of its own instead.
+
 ## main and the exit status
 
 The program starts at `main`. It has no parameters. It can have no return

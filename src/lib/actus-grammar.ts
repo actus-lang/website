@@ -1,7 +1,7 @@
 /**
  * Actus syntax highlighting grammar and deterministic tokenizer.
  *
- * The word lists below follow the Actus 0.1.2 lexer: the keyword table
+ * The word lists below follow the Actus 0.1.3 lexer: the keyword table
  * `keyword_or_identifier` in `src/lexer/scanner/identifiers.rs`, the literal
  * rules in `src/lexer/scanner/literals.rs` and the operator rules in
  * `src/lexer/scanner/tokens.rs`. The TextMate grammar and the tokenizer are
@@ -21,9 +21,9 @@
  *                 u1..u128 and i1..i128, and any identifier starting with an
  *                 uppercase letter
  * - function    : identifier directly followed by "("
- * - literal     : true false, integers (decimal, or 0x hexadecimal; the
- *                 suffix is u1..u128 or i1..i128), floats (1.5, 1.5f32,
- *                 1.5f64) and "strings"
+ * - literal     : true false, integers (decimal, or hexadecimal with 0x or
+ *                 0X; both take a suffix u1..u128 or i1..i128, as in 255u8
+ *                 and 0xFFu8), floats (1.5, 1.5f32, 1.5f64) and "strings"
  * - doc         : """ ... """ blocks and # comments
  * - operator    : -> => .. = += -= *= /= %= &= |= ^= <<= >>= + - * / % +% -% *%
  *                 +| -| *| (and their = forms) == != < > <= >= && || & | ^ ~
@@ -109,7 +109,7 @@ const TYPE_WORDS = [
 const INTEGER_TYPE = "[ui](?:[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8])";
 const DOC_PATTERN = '"""[\\s\\S]*?"""|#[^\\n]*';
 const STRING_PATTERN = '"(?:[^"\\\\\\n]|\\\\.)*"';
-const NUMBER_PATTERN = `0[xX][0-9A-Fa-f]+|[0-9]+\\.[0-9]+(?:f32|f64)?|[0-9]+(?:${INTEGER_TYPE})?`;
+const NUMBER_PATTERN = `0[xX][0-9A-Fa-f]+(?:${INTEGER_TYPE})?|[0-9]+\\.[0-9]+(?:f32|f64)?|[0-9]+(?:${INTEGER_TYPE})?`;
 const OPERATOR_PATTERN = [
   "<<=",
   ">>=",

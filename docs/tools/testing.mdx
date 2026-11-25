@@ -172,7 +172,7 @@ A test must have no parameters and must return an `Int`. When it does not,
 
 ```text
 test tests::basic::has_arg ... FAILED (0 ms, meta test verbs must not have parameters)
-test tests::basic::returns_nothing ... FAILED (0 ms, ./tests/basic.act: error[E1026] at 1:1: return type mismatch: expected `Int`, found `unknown`)
+test tests::basic::returns_nothing ... FAILED (0 ms, ./tests/basic.act: error[E1141] at 1:1: `returns_nothing` returns nothing, so its call has no value to bind or use; call it as a statement on its own)
 ```
 
 A test also cannot be in the same file as `main`. The test program has its own

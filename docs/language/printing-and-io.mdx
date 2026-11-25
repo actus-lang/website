@@ -16,10 +16,10 @@ You used `string:` and `int:` already. These are the forms:
 | Form                              | Prints                                                  |
 | --------------------------------- | ------------------------------------------------------- |
 | `print(string: text)`             | a `String`                                              |
-| `print(int: number)`              | an `Int`                                                |
+| `print(int: number)`              | an integer of any type up to 64 bits                    |
 | `print(byte: number)`             | a `u8` as a decimal number                              |
 | `print(bool: flag)`               | `true` or `false`                                       |
-| `print(format: template, int: n)` | the template with `{}` replaced by an `Int`             |
+| `print(format: template, int: n)` | the template with `{}` replaced by an integer           |
 | `print(format: template, bool: b)` | the template with `{}` replaced by `true` or `false`   |
 | `print(buffer: abs bytes)`        | the bytes of a `Buffer`, exactly as they are            |
 
@@ -34,6 +34,7 @@ verb main() {
     print(byte: level);
     print(bool: ready);
     print(format: "{} apples", int: 3);
+    print(format: "level: {}", int: level);
     print(format: "ready: {}", bool: ready);
 }
 ```
@@ -48,16 +49,21 @@ text
 200
 true
 3 apples
+level: 200
 ready: true
 process exited with status 0
 ```
 
-Remember that `print(int: ...)` only takes an `Int`. To print another integer
-type, convert it first with `as Int`, as shown in [Numbers](/language/numbers/).
-`print(byte: ...)` is the form for a `u8`.
+`print(int: ...)` takes any integer type up to 64 bits: `i8` to `i64`, `u8` to
+`u64`, `Usize`, `Int`, and odd widths such as `u33`. The exact value is
+printed, so you do not need `as Int`. An integer type wider than 64 bits, such
+as `i128`, is refused with the error `E1139`. Convert it to a 64-bit type with
+`as` first, as shown in [Numbers](/language/numbers/). `print(byte: ...)` is
+the form that prints a `u8`.
 
 In a `format:` template, `{}` marks the place of the value. The template has
-one `{}`, and the value after it is either an `int:` or a `bool:`.
+one `{}`, and the value after it is either an `int:` or a `bool:`. The `int:`
+value follows the same rule as `print(int: ...)`.
 
 ### Bytes
 

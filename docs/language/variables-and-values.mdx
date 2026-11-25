@@ -282,11 +282,12 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1003] at 4:5: undeclared identifier `LIMIT`
+/home/you/hello/src/main.act: error[E1142] at 4:5: cannot assign to constant `LIMIT`: constants are fixed at compile time; declare an `erg` binding for a value that changes
 ```
 
-The message says that `LIMIT` is undeclared, because assignment only works on
-variables. A constant is not a variable, so there is nothing to assign to.
+The message says what is wrong and what to do. A constant is fixed before the
+program runs, so it cannot change. If you need a value that changes, declare
+an `erg` variable instead.
 
 ## Views are read-only
 
