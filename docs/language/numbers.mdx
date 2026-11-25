@@ -32,8 +32,11 @@ counters, exit statuses and small calculations. Use a fixed width such as
 `u8` or `u32` when the width is part of the job, for example for a byte in a
 file, a field of a message or a hardware register.
 
-Other widths from 1 to 128 bits also exist, such as `u16` and `i128`. This
-page uses the common ones.
+Other widths from 1 to 64 bits also exist, such as `u16`, `u33` and `i40`,
+and they work like the common ones. Names up to `u128` and `i128` are
+accepted, but values wider than 64 bits are not supported yet: a literal that
+needs more than 64 bits does not compile, and `print(int: ...)` refuses such a
+type (see below). This page uses the common types.
 
 ```actus
 verb main() {
@@ -42,11 +45,11 @@ verb main() {
     erg medium: i16 = 30000i16;
     erg plain: Int = 2147483647;
     erg index: Usize = 3;
-    print(int: small as Int);
-    print(int: byte as Int);
-    print(int: medium as Int);
+    print(int: small);
+    print(int: byte);
+    print(int: medium);
     print(int: plain);
-    print(int: index as Int);
+    print(int: index);
 }
 ```
 
@@ -63,13 +66,15 @@ actus run
 process exited with status 0
 ```
 
-`print(int: ...)` takes an `Int`. Every other integer type is converted with
-`as Int` first, as the program above does. Without it, the compiler refuses:
+`print(int: ...)` takes an integer of any type up to 64 bits, so the
+program above prints a `u8`, an `i16` and a `Usize` directly. A type that is
+wider than 64 bits has no way to be printed yet. The compiler refuses it and
+tells you to convert it first:
 
 ```actus
 verb main() {
-    erg byte: u8 = 255u8;
-    print(int: byte);
+    erg wide: i128 = 5i128;
+    print(int: wide);
 }
 ```
 
@@ -78,7 +83,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1021] at 3:16: invalid `int` argument in intrinsic `print`
+/home/you/hello/src/main.act: error[E1139] at 3:16: `print(int:)` prints integers up to 64 bits; `i128` is wider, cast it to a 64-bit type first
 ```
 
 You will find out more about `as` in [Convert with as](#convert-with-as).
@@ -88,16 +93,20 @@ You will find out more about `as` in [Convert with as](#convert-with-as).
 A literal is a number written in the code. Add a suffix to give it a type
 directly: `200u8` is a `u8`, `5i64` is an `i64`. Without a suffix, a literal
 takes the type the context asks for, if the value fits. Hexadecimal literals
-start with `0x`.
+start with `0x` or `0X`, and they can take a suffix too, as in `0xFFu8`.
 
 ```actus
 verb main() {
     erg with_suffix = 200u8;
     erg from_context: u8 = 200;
     erg hex: Int = 0xFF;
-    print(int: with_suffix as Int);
-    print(int: from_context as Int);
+    erg hex_byte = 0xFFu8;
+    erg upper: Int = 0X1F;
+    print(int: with_suffix);
+    print(int: from_context);
     print(int: hex);
+    print(int: hex_byte);
+    print(int: upper);
 }
 ```
 
@@ -109,6 +118,8 @@ actus run
 200
 200
 255
+255
+31
 process exited with status 0
 ```
 
@@ -117,7 +128,7 @@ A literal that does not fit its type is an error before the program runs:
 ```actus
 verb main() {
     erg level: u8 = 300;
-    print(int: level as Int);
+    print(int: level);
 }
 ```
 
@@ -164,6 +175,64 @@ process exited with status 0
 
 `7 / 2` is `3` and `7 % 2` is `1`.
 
+### Both sides need the same type
+
+Both sides of an arithmetic operator must have the same integer type, and the
+result has that type. This holds for `+`, `-`, `*`, `/`, `%`, for the wrapping
+and saturating forms you will meet below, and for `&`, `|` and `^`. `Int`,
+`i32` and `u32` are three different types, so mixing them is an error:
+
+```actus
+verb main() {
+    erg small: u8 = 10u8;
+    erg wide: u32 = 1000u32;
+    erg total = small + wide;
+    print(int: total);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1140] at 4:25: operands of `+` must have the same integer type, found `u8` and `u32`; convert one side explicitly with `as`
+```
+
+The message points at the right operand and names the fix: convert one side
+with `as` (see [Convert with as](#convert-with-as)). A number you write
+without a suffix is the exception. It takes the type of the other side, as
+long as the value fits:
+
+```actus
+verb main() {
+    erg small: u8 = 10u8;
+    erg wide: u32 = 1000u32;
+    erg total: u32 = (small as u32) + wide;
+    erg next: u8 = small + 1;
+    erg first: u8 = 1 + small;
+    print(int: total);
+    print(int: next);
+    print(int: first);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+1010
+11
+11
+process exited with status 0
+```
+
+Here `small as u32` makes both sides `u32`. The plain `1` becomes a `u8` in
+`small + 1` because `small` is a `u8`. A suffixed literal such as `4u32` and
+a cast keep their own type, so they do not adapt. Comparisons follow the same
+rule, as you will see below.
+
 ## Overflow stops the program
 
 A number type has a largest and a smallest value. If a calculation goes past
@@ -203,7 +272,7 @@ verb main() {
     erg need: u8 = 10u8;
     print(string: "taking 10 from 5");
     erg left = have - need;
-    print(int: left as Int);
+    print(int: left);
 }
 ```
 
@@ -217,7 +286,9 @@ error: integer overflow at src/main.act:5:16
 process exited with status 101
 ```
 
-Division and remainder by zero stop the program in the same way:
+Division and remainder by zero stop the program in the same way. So does
+dividing the smallest value of a signed type by `-1`, because the true answer
+does not fit in the type:
 
 ```actus
 verb main() {
@@ -237,6 +308,28 @@ dividing
 error: division by zero at src/main.act:5:16
 process exited with status 101
 ```
+
+```actus
+verb main() {
+    erg smallest: Int = -2147483647 - 1;
+    erg minus_one: Int = -1;
+    print(int: smallest % minus_one);
+    print(int: smallest / minus_one);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+0
+error: integer overflow at src/main.act:5:16
+process exited with status 101
+```
+
+The remainder of that pair is `0` and never stops the program. The division
+stops it.
 
 When the compiler can already see the problem in the code, it refuses the
 program before it runs. The message also names the way out:
@@ -273,14 +366,14 @@ verb main() {
     erg top: u8 = 250u8;
     erg low: u8 = 5u8;
     erg tiny: i8 = 120i8;
-    print(int: (top +% 10u8) as Int);
-    print(int: (top +| 10u8) as Int);
-    print(int: (low -% 10u8) as Int);
-    print(int: (low -| 10u8) as Int);
-    print(int: (tiny *% 2i8) as Int);
-    print(int: (tiny *| 2i8) as Int);
+    print(int: top +% 10u8);
+    print(int: top +| 10u8);
+    print(int: low -% 10u8);
+    print(int: low -| 10u8);
+    print(int: tiny *% 2i8);
+    print(int: tiny *| 2i8);
     top +%= 10u8;
-    print(int: top as Int);
+    print(int: top);
 }
 ```
 
@@ -340,7 +433,7 @@ verb main() {
     erg big: i64 = wide as i64;
     erg product: i64 = big * 400000000i64;
     print(int: wide);
-    print(int: (product / 1000000000i64) as Int);
+    print(int: product / 1000000000i64);
 }
 ```
 
@@ -356,10 +449,11 @@ process exited with status 0
 
 Here the `u8` becomes an `Int`, then an `i64`. The `i64` holds
 `10 * 400000000`, which is too large for an `Int`. The program then divides
-the result and converts it back, because `print(int: ...)` needs an `Int`.
+the result and prints it. Note that `big * 400000000i64` has the same type on
+both sides.
 
-Comparisons need two numbers of the same type as well. Convert one side with
-`as`:
+Comparisons need two integers of the same type as well. This is the same
+rule as for arithmetic, and the same error code. Convert one side with `as`:
 
 ```actus
 verb main() {
@@ -374,7 +468,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1025] at 4:26: type mismatch for `operands` in `relational operator`: expected `i8`, found `u8`
+/home/you/hello/src/main.act: error[E1140] at 4:26: operands of `<` must have the same integer type, found `i8` and `u8`; convert one side explicitly with `as`
 ```
 
 ```actus
@@ -407,7 +501,7 @@ verb main() {
     erg value: Int = 300;
     print(string: "casting 300 to u8");
     erg narrow: u8 = value as u8;
-    print(int: narrow as Int);
+    print(int: narrow);
 }
 ```
 
@@ -426,7 +520,7 @@ verb main() {
     erg value: Int = -1;
     print(string: "casting -1 to u32");
     erg unsigned: u32 = value as u32;
-    print(int: unsigned as Int);
+    print(int: unsigned);
 }
 ```
 
@@ -448,16 +542,24 @@ reports `integer value out of range` instead of cutting the number.
 The type list of the language reference also names `f32` and `f64`, for
 decimal numbers, with the note that they are for places where the backend and
 the contract support them. The programs in this guide use whole numbers only.
-In 0.1.2 support for these types is not complete. For example, adding to an
-`f64` variable is rejected. Do not build on them yet.
+In 0.1.3 you can store a float in a variable, compare two floats of the same
+width, and put a minus sign in front of one, as in `-x`. Nothing else works
+yet. For example, `+`, `-`, `*` and `/` on an `f64` are rejected, and
+`print` has no float form. Do not build on them yet.
 
 ## What you learned
 
 - `Int` is a 32-bit signed integer. Use `i8` to `i64`, `u8` to `u64` and
-  `Usize` when you need another size or sign.
-- A suffix such as `200u8` gives a literal its type.
+  `Usize` when you need another size or sign. Odd widths up to 64 bits, such
+  as `u33`, work too.
+- `print(int: ...)` prints any integer type up to 64 bits.
+- A suffix such as `200u8` gives a literal its type. Hexadecimal literals
+  take one too, as in `0xFFu8`.
+- Both sides of an arithmetic or comparison operator need the same integer
+  type. An unsuffixed literal adapts. Anything else needs `as`.
 - `+`, `-` and `*` stop the program when the result does not fit. So do
-  division by zero and unsigned results below zero.
+  division by zero, unsigned results below zero, and the smallest value
+  divided by `-1`.
 - `+%` wraps around and `+|` saturates, when you want that.
 - `as` converts between integer types, and it checks the range.
 

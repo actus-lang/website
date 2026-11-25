@@ -70,12 +70,11 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1063] at 3:8: case guard must return `Bool`, found `Int`
+/home/you/hello/src/main.act: error[E1063] at 3:8: `if` condition must be `Bool`, found `Int`
 ```
 
-The message is worded for a related feature, `case`, but the cause is the
-one you see: the condition `n` is an `Int` and should be a `Bool`. The fix is
-`if n == 1 {`.
+The message names the problem: the condition `n` is an `Int` and should be a
+`Bool`. The fix is `if n == 1 {`.
 
 ## if as a value
 
@@ -287,7 +286,7 @@ process exited with status 0
 
 ## There is no while
 
-Some languages have a `while` loop. Actus 0.1.2 does not. The word is not
+Some languages have a `while` loop. Actus 0.1.3 does not. The word is not
 valid in a program:
 
 ```actus
@@ -304,10 +303,11 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E0003] at 3:11: expected `;`, found Identifier("n")
+/home/you/hello/src/main.act: error[E0009] at 3:5: `while` is not an Actus keyword or loop form; write `loop { ... }` and leave it with `break`, or use `for erg index in start..end { ... }` or `repeat erg index in start .. end { ... }`
 ```
 
-The error comes from the parser, which does not know what `while n < 3` means.
+The error names the loop forms that Actus has instead. It also lists `repeat`,
+a counting loop that this guide does not cover.
 Use `loop` with an `if` and `break`, or a `for` loop when you know the range.
 This program does what `while n < 3` would do:
 
@@ -344,6 +344,6 @@ process exited with status 0
   then needs an `else`, and the branches must have the same type.
 - `for erg i in a..b` counts from `a` up to, but not including, `b`.
 - `loop` repeats until a `break`. `continue` starts the next round.
-- There is no `while` in 0.1.2.
+- There is no `while` in 0.1.3.
 
 Next: [Verbs](/language/verbs/).

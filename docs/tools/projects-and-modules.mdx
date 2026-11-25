@@ -39,10 +39,10 @@ Both commands take the same options:
 | `--no-git`, `--vcs none` | do not start a Git repository.                        |
 
 Put the name of the project first. `actus new --runtime core app` fails,
-because `--runtime` is taken as the name:
+because the first argument must be the name:
 
 ```text
-error: unexpected argument `core`
+error: unknown option `--runtime` for `actus new`
 ```
 
 Write `actus new app --runtime core` instead.
@@ -116,10 +116,10 @@ The same happens for a profile that does not exist. The error names the values
 that are allowed:
 
 ```text
-error: cannot parse `/home/you/shapes/Actus.toml`: TOML parse error at line 10, column 11
-   |
-10 | profile = "fast"
-   |           ^^^^^^
+error: cannot parse `/home/you/shapes/Actus.toml`: TOML parse error at line 9, column 11
+  |
+9 | profile = "fast"
+  |           ^^^^^^
 unknown variant `fast`, expected one of `debug`, `release`, `size`
 
 ```
@@ -216,12 +216,12 @@ actus check
 ```
 
 ```text
-/home/you/shapes/src/main.act: error[E1069] at 4:5: unknown verb `geometry::describe`
+/home/you/shapes/src/main.act: error[E1109] at 4:5: private declaration `describe` from module `geometry` is not exported by facade `/home/you/shapes/src/geometry/geometry.act`; help: mark `describe` as `open` in its module to export it
 ```
 
-The error says "unknown", not "private". From the outside, a private verb
-does not exist. Files inside the same module can use each other's private
-verbs freely.
+The error says that `describe` is private and that the facade does not export
+it. The help line names the fix: put `open` in front of the verb. Files inside
+the same module can use each other's private verbs freely.
 
 ### Common module errors
 
@@ -317,9 +317,12 @@ actus check
 ```
 
 ```text
-/home/you/shapes/src/main.act: error[E1069] at 5:16: unknown verb `geometry::doubled`
+/home/you/shapes/src/main.act: error[E1109] at 5:16: private declaration `doubled` from module `geometry` is not exported by facade `/home/you/shapes/src/geometry/geometry.act`; help: mark `doubled` as `open` in its module to export it
 ```
 
+The help line suggests `open`, but `doubled` already has it. What is missing is
+in the facade: it opened the file with `open unit`, which is for the module
+only. If other code should see `doubled`, change the facade to `open helpers;`.
 Use plain `open` for what other code should see. Use `open unit` for what only
 the module should see.
 
@@ -355,7 +358,7 @@ process exited with status 0
 When you import more than one module, `actus fmt` puts them in one block, as
 above. Inside the block, each name is a module path. `std::io` becomes `io`.
 
-Among the standard modules of Actus 0.1.2 are `std::io`, `std::fs`,
+Among the standard modules of Actus 0.1.3 are `std::io`, `std::fs`,
 `std::path`, `std::process`, `std::string` and `std::time`. They need
 `runtime = "std"`. The page [Printing and input/output](/language/printing-and-io/)
 shows `std::io`.
