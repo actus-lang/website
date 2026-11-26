@@ -307,15 +307,17 @@ actus test overflow
 ```
 
 ````text
-running 1 tests (3 filtered)
+running 1 test (4 filtered)
 test geometry::area_does_not_overflow ... FAILED (12 ms, exit code 101); stderr=```
 error: integer overflow at src/geometry/tests/rect.act:34:21
 ```
 test result: FAILED. 0 passed; 1 failed; finished in 137 ms
 ````
 
-The `(3 filtered)` in the first line counts the other tests of the same
-`tests` folder that were left out.
+The first line says `running 1 test`, with the singular word for one test. The
+`(4 filtered)` counts every other test of the project that was left out, in
+all folders: the three other tests of the `geometry` module and the project
+test `tests::area_through_the_facade`.
 
 ## When a test is not valid
 
@@ -335,7 +337,7 @@ actus test --module tests
 ```
 
 ```text
-running 2 tests (0 filtered)
+running 2 tests (4 filtered)
 test tests::has_arg ... FAILED (0 ms, meta test verbs must not have parameters)
 test tests::area_through_the_facade ... ok (12 ms, exit code 0)
 test result: FAILED. 1 passed; 1 failed; finished in 205 ms
@@ -351,7 +353,7 @@ verb returns_nothing() {
 ```
 
 ```text
-running 2 tests (0 filtered)
+running 2 tests (4 filtered)
 test tests::returns_nothing ... FAILED (0 ms, ./tests/bad.act: error[E1141] at 1:1: `returns_nothing` returns nothing, so its call has no value to bind or use; call it as a statement on its own)
 test tests::area_through_the_facade ... FAILED (0 ms, test group `tests` failed to build; the diagnostic is reported with `tests::returns_nothing`)
 test result: FAILED. 0 passed; 2 failed; finished in 0 ms
@@ -383,7 +385,7 @@ $env:ACTUS_TEST_TIMEOUT_SECONDS = "2"; actus test never_ends
 </CodeTabs>
 
 ```text
-running 1 tests (1 filtered)
+running 1 test (5 filtered)
 test tests::never_ends ... FAILED (2003 ms, timed out after 2 seconds)
 test result: FAILED. 0 passed; 1 failed; finished in 2.0 s
 ```
@@ -438,11 +440,16 @@ actus test of_six
 ```
 
 ```text
-running 2 tests (2 filtered)
+running 2 tests (3 filtered)
 test geometry::area_of_six_by_seven ... ok (11 ms, exit code 0)
 test geometry::perimeter_of_six_by_seven ... ok (12 ms, exit code 0)
 test result: ok. 2 passed; 0 failed; finished in 136 ms
 ```
+
+The first line of the output says how many tests will run and how many were
+left out. `(3 filtered)` here means that three other tests of the project do
+not have `of_six` in their name. The count includes the tests of every folder,
+not only the folder of the tests that run.
 
 These options select tests, or change how they run:
 
@@ -478,7 +485,7 @@ actus test --exact area_of_six_by_seven
 ```
 
 ```text
-running 1 tests (3 filtered)
+running 1 test (4 filtered)
 test geometry::area_of_six_by_seven ... ok (11 ms, exit code 0)
 test result: ok. 1 passed; 0 failed; finished in 136 ms
 ```
@@ -492,7 +499,9 @@ actus test --module geometry --list
 actus test --module tests --list
 ```
 
-The first two print the four tests of the `geometry` module. The last prints
+The first two print the four tests of the `geometry` module, and their first
+line says `running 4 tests (1 filtered)`, because the project test is left
+out. The last prints `running 1 test (4 filtered)` and then
 `tests::area_through_the_facade`. With `--test-threads 1` the tests run one at
 a time. The lines are in the same order as always, so only the speed changes:
 
@@ -501,7 +510,7 @@ actus test --test-threads 1 of_six
 ```
 
 ```text
-running 2 tests (2 filtered)
+running 2 tests (3 filtered)
 test geometry::area_of_six_by_seven ... ok (11 ms, exit code 0)
 test geometry::perimeter_of_six_by_seven ... ok (11 ms, exit code 0)
 test result: ok. 2 passed; 0 failed; finished in 169 ms

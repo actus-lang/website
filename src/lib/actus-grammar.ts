@@ -1,7 +1,7 @@
 /**
  * Actus syntax highlighting grammar and deterministic tokenizer.
  *
- * The word lists below follow the Actus 0.1.4 lexer: the keyword table
+ * The word lists below follow the Actus 0.1.5 lexer: the keyword table
  * `keyword_or_identifier` in `src/lexer/scanner/identifiers.rs`, the literal
  * rules in `src/lexer/scanner/literals.rs` and the operator rules in
  * `src/lexer/scanner/tokens.rs`. The TextMate grammar and the tokenizer are
