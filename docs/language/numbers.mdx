@@ -1,6 +1,6 @@
 ---
 title: Numbers
-description: Integer types, literals, arithmetic that stops on overflow, wrapping and saturating operators, and conversions with as.
+description: Integer types, literals, arithmetic that stops on overflow, wrapping and saturating operators, and conversions with as, and the order of operators.
 order: 5
 ---
 
@@ -537,12 +537,142 @@ process exited with status 101
 300 does not fit in a `u8`, and -1 does not fit in an unsigned type. Actus
 reports `integer value out of range` instead of cutting the number.
 
+### A minus sign and as
+
+A minus sign in front of a value, and `as`, can meet in one expression, as in
+`-1 as u8`. The rule is simple: **the minus sign is applied first, and `as`
+comes after it.** So `-1 as u8` means `(-1) as u8`, and `-x as i64` means
+`(-x) as i64`. The same holds for the other prefix operators: `-%`, `!` and
+`~`.
+
+For a number written in the code this has a useful result. `-128` is one
+number, and it fits in an `i8`, so this works:
+
+```actus
+verb main() {
+    erg lowest: i8 = -128 as i8;
+    print(int: lowest);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+-128
+process exited with status 0
+```
+
+But `-1` is below zero, and a `u8` cannot hold it. The compiler sees this
+before the program runs:
+
+```actus
+verb main() {
+    erg wrong: u8 = -1 as u8;
+    print(int: wrong);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1091] at 2:21: literal `-1` is outside the range of `u8` in a cast
+```
+
+With a variable the order matters too. `-x as i64` negates `x` in its own
+type first, and only then makes an `i64`. For the smallest `i8`, that first
+step does not fit, so the program stops:
+
+```actus
+verb main() {
+    erg lowest: i8 = -128i8;
+    print(string: "negating -128 as an i8");
+    erg wrong: i64 = -lowest as i64;
+    print(int: wrong);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+negating -128 as an i8
+error: integer overflow at src/main.act:4:22
+process exited with status 101
+```
+
+If you want the cast first and the minus sign afterwards, say so with
+parentheses: `-(x as i64)`. Now the value is an `i64` before it is negated,
+and there is room for `128`:
+
+```actus
+verb main() {
+    erg lowest: i8 = -128 as i8;
+    erg negated: i64 = -(lowest as i64);
+    print(int: lowest);
+    print(int: negated);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+-128
+128
+process exited with status 0
+```
+
+When you are not sure which comes first, add parentheses. They always win.
+
+### Which operator goes first
+
+When one line has several operators, Actus works from the tightest to the
+loosest. Operators on the same level go from left to right.
+
+1. Things written after a value: `.field`, `.method()`, `[index]` and `?`.
+2. A prefix operator: `-`, `-%`, `!` and `~`.
+3. `as`.
+4. `*`, `*%`, `*|`, `/` and `%`.
+5. `+`, `-`, `+%`, `-%`, `+|` and `-|`.
+6. `<<` and `>>`, then `&`, then `^`, then `|`.
+7. The comparisons `<`, `<=`, `>` and `>=`, then `==` and `!=`.
+8. `&&`, then `||`.
+
+So `as` binds tighter than any operator with two sides. You can write a cast
+inside a sum without parentheses:
+
+```actus
+verb main() {
+    erg small: u8 = 10u8;
+    erg big: u32 = 1000u32;
+    erg total: u32 = small as u32 + big;
+    print(int: total);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+1010
+process exited with status 0
+```
+
+Here `small as u32` is worked out first and then added to `big`.
+
 ## Decimal numbers
 
 The type list of the language reference also names `f32` and `f64`, for
 decimal numbers, with the note that they are for places where the backend and
 the contract support them. The programs in this guide use whole numbers only.
-In 0.1.4 you can store a float in a variable, compare two floats of the same
+In 0.1.5 you can store a float in a variable, compare two floats of the same
 width, and put a minus sign in front of one, as in `-x`. Nothing else works
 yet. For example, `+`, `-`, `*` and `/` on an `f64` are rejected, and
 `print` has no float form. Do not build on them yet.
@@ -562,5 +692,7 @@ yet. For example, `+`, `-`, `*` and `/` on an `f64` are rejected, and
   divided by `-1`.
 - `+%` wraps around and `+|` saturates, when you want that.
 - `as` converts between integer types, and it checks the range.
+- A prefix minus comes before `as`: `-128 as i8` works, `-1 as u8` is an error
+  before the program runs, and `-(x as i64)` casts first.
 
 Next: [Conditions and loops](/language/conditions-and-loops/).
