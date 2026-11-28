@@ -28,7 +28,7 @@ actus --version
 ```
 
 ```text
-actus 0.1.5 (3fa9493ffb80)
+actus 0.2.1 (94917e4fcbec)
 llvm 23.1.2 verified llvm-23.1.2-actus-2 sha256:3dfe69ed3a2f1cb86e65c417ead3552d6dae6350b70947c3c35ff47cc0adfddc
 host x86_64-unknown-linux-gnu
 backends llvm, cranelift
@@ -45,7 +45,7 @@ actus --version | head -1
 ```
 
 ```text
-actus 0.1.5 (3fa9493ffb80)
+actus 0.2.1 (94917e4fcbec)
 ```
 
 `head` closes the pipe after the first line, and `actus` stops without an
@@ -66,14 +66,16 @@ checked `/home/you/shapes/src/main.act` successfully
 ```
 
 `actus check` starts at `src/main.act` and follows the `import` lines. A file
-that nothing imports is not checked. To check one file, give its path:
+that nothing imports is not checked. To check one file, give its path. Say
+that `src/extra.act` holds a verb whose parameter has no role,
+`verb helper(x) {`, and a closing brace:
 
 ```bash
 actus check src/extra.act
 ```
 
 ```text
-src/extra.act: error[E0003] at 1:14: expected parameter role (`erg`, `abs`, `dat`, or `ins`), found LeftBrace
+src/extra.act: error[E0003] at 1:13: expected parameter role (`erg`, `abs`, `dat`, or `ins`), found identifier `x`
 ```
 
 The command exits with status 1 when it finds an error.
@@ -275,6 +277,36 @@ actus fmt src/main.act
 `src/main.act` is already formatted
 ```
 
+The formatter keeps lines at 100 columns or less. It wraps a long
+documentation block, so that the text sits on lines of its own between the
+`"""` marks, and it breaks a long expression before an operator. This
+program has a sum on one long line:
+
+```actus
+verb main() {
+    erg total = 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 17 + 18 + 19 + 20 + 21 + 22;
+    print(int: total);
+}
+```
+
+```bash
+actus fmt
+```
+
+```text
+formatted `./src/main.act`
+```
+
+The file now reads:
+
+```actus
+verb main() {
+    erg total = 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 17 + 18 + 19
+        + 20 + 21 + 22;
+    print(int: total);
+}
+```
+
 The formatter also puts several `import` lines into one block and adds a
 blank line between the `open` lines of a facade. A file with a syntax error
 cannot be formatted, and the command prints the error.
@@ -323,7 +355,60 @@ project, not only in `main.act`. These options change it:
 
 `--strict` makes `check`, `build` and `test` stricter. Use it before you share
 a project, and in a CI job. It does not change what a correct program does.
-Add it to the command, as in `actus check --strict`. When it passes, the
+Add it to the command, as in `actus check --strict`. Run it on the `shapes`
+project:
+
+```bash
+actus check --strict
+```
+
+```text
+/home/you/shapes/src/geometry/geometry.act: error[E1840] at 1:1: facade export rect: missing or empty block docstring
+/home/you/shapes/src/geometry/geometry.act: error[E1840] at 3:1: facade export helpers: missing or empty block docstring
+/home/you/shapes/src/geometry/helpers.act: error[E1840] at 1:6: verb doubled: missing or empty block docstring
+/home/you/shapes/src/geometry/rect.act: error[E1840] at 1:6: verb area: missing or empty block docstring
+/home/you/shapes/src/geometry/rect.act: error[E1840] at 5:6: verb perimeter: missing or empty block docstring
+/home/you/shapes/src/geometry/rect.act: error[E1840] at 9:1: verb is_square: private verb has no block docstring; strict mode documents every verb
+/home/you/shapes/src/main.act: error[E1840] at 3:1: verb main: private verb has no block docstring; strict mode documents every verb
+```
+
+The `shapes` project does not pass yet. Strict mode wants a documentation
+block on every verb, whether it is `open` or private, and on every `open`
+line of a facade. It checks every file of the project, also a file that
+nothing imports. A documentation block is text between `"""` marks, on the
+lines just above the declaration. It must not be empty. Here is the facade,
+`src/geometry/geometry.act`:
+
+```actus
+"""Arithmetic on rectangles."""
+open rect;
+
+"""Helpers that only the geometry module uses."""
+open unit helpers;
+```
+
+And `src/geometry/rect.act`:
+
+```actus
+"""Return the area of a rectangle: `width` times `height`."""
+open verb area(abs width: Int, abs height: Int) -> Int {
+    return width * height;
+}
+
+"""Return the perimeter of a rectangle: twice the sum of `width` and `height`."""
+open verb perimeter(abs width: Int, abs height: Int) -> Int {
+    return doubled(value: abs (width + height));
+}
+
+"""Return `true` when `width` and `height` are equal."""
+verb is_square(abs width: Int, abs height: Int) -> Bool {
+    return width == height;
+}
+```
+
+Write a block for `doubled` in `src/geometry/helpers.act` and for `main` in
+`src/main.act` in the same way. Say what the verb is for, and add its roles,
+its result and its errors when they matter. Then the command passes, and the
 last line says so:
 
 ```bash
@@ -345,32 +430,34 @@ actus run --strict
 error: unknown option `--strict` for `actus run`; `--strict` is an option of `actus check`, `actus build`, `actus test` and `actus conformance`
 ```
 
-In 0.1.5 the difference you see is that strict mode applies size limits and
-treats every warning as an error. Normal mode does not look at the size.
-The limits are:
+Strict mode also applies size limits. They count only lines with code. Blank
+lines, `#` comments and documentation blocks do not count, so a full
+description never makes a file too long. Strict mode reports the highest limit
+that a verb or a file goes over, as an error, and the command stops with
+status 1:
 
-| What     | Warning from | Must be split at | Not allowed above |
-| -------- | ------------ | ---------------- | ----------------- |
-| One verb | 50 lines     | 60 lines         | 80 lines          |
-| One file | 500 lines    | 600 lines        | 800 lines         |
+| What     | Preferred limit             | Must be split               | Hard limit                  |
+| -------- | --------------------------- | --------------------------- | --------------------------- |
+| One verb | above 50 lines (`E1853`)    | from 60 lines (`E1854`)     | above 80 lines (`E1855`)    |
+| One file | above 500 lines (`E1850`)   | from 600 lines (`E1851`)    | above 800 lines (`E1852`)   |
 
-Only lines with code count. For example, a `main` verb with 59 lines of code
-gives a warning, and under `--strict` a warning stops the command with status
-1:
-
-```text
-/home/you/shapes/src/main.act: warning[E1853] at 1:1: function `main` has 59 code lines; preferred limit is 50; note: Record decomposition evidence or split the function by responsibility.; help: Reduce the source size or document an approved structural exception.
-```
-
-A verb with 69 lines is an error, and one with 89 lines is over the limit:
+Normal mode does not look at the size. For example, a documented `main` with
+59 lines of code is over the preferred limit:
 
 ```text
-/home/you/shapes/src/main.act: error[E1854] at 1:1: function `main` has 69 code lines; split is required at 60; note: Extract independent validation or transformation stages into named functions.; help: Reduce the source size or document an approved structural exception.
-/home/you/shapes/src/main.act: error[E1855] at 1:1: function `main` has 89 code lines; hard limit is 80; note: Split the function into responsibility-specific operations.; help: Reduce the source size or document an approved structural exception.
+/home/you/shapes/src/main.act: error[E1853] at 2:1: function `main` has 59 code lines; preferred limit is 50; note: Record decomposition evidence or split the function by responsibility.; help: Reduce the source size or document an approved structural exception.
 ```
 
-The same messages exist for files, with the codes `E1850`, `E1851` and
-`E1852`. The usual fix is to split the verb or the file into smaller parts.
+A verb with 69 lines must be split, and one with 89 lines is over the hard
+limit:
+
+```text
+/home/you/shapes/src/main.act: error[E1854] at 2:1: function `main` has 69 code lines; split is required at 60; note: Extract independent validation or transformation stages into named functions.; help: Reduce the source size or document an approved structural exception.
+/home/you/shapes/src/main.act: error[E1855] at 2:1: function `main` has 89 code lines; hard limit is 80; note: Split the function into responsibility-specific operations.; help: Reduce the source size or document an approved structural exception.
+```
+
+A file that is too long gets the same kind of message, for example
+`source file has 506 code lines; preferred limit is 500`. The usual fix is to split the verb or the file into smaller parts.
 If you want to turn the limits off for a project, set `source_limits = "limitless"` under `[package]` in
 `Actus.toml`, and run `actus lock`, because the lock file records the setting.
 
@@ -384,7 +471,7 @@ If you want to turn the limits off for a project, set `source_limits = "limitles
 - `actus fmt` formats, `actus fmt --check` only checks and exits with 1 when
   a file needs formatting.
 - `actus watch` checks again after every change.
-- `--strict` adds size limits and turns warnings into errors. Use it with
-  `check`, `build` and `test`.
+- `--strict` asks for a documentation block on every verb and applies size
+  limits. Use it with `check`, `build` and `test`.
 
 Next: [Editor support](/tools/editor-support/).

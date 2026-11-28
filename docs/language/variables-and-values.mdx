@@ -132,7 +132,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E0003] at 2:19: expected `=`, found Semicolon
+/home/you/hello/src/main.act: error[E0003] at 2:19: expected `=`, found `;`
 ```
 
 This message comes from the parser. It expected `=` after the type, so it
@@ -140,9 +140,8 @@ tells you that a value is missing.
 
 ## One name, one variable
 
-Inside one verb, each `erg` name can be declared only once. A second `erg`
-with the same name is an error, even inside a nested block. It is also an
-error in a separate block next to the first one:
+A name can be declared only once in the same block. A second `erg` with the
+same name is an error:
 
 ```actus
 verb main() {
@@ -160,6 +159,9 @@ actus check
 /home/you/hello/src/main.act: error[E1001] at 3:5: duplicate binding `count`
 ```
 
+A nested block cannot reuse the name of a variable that is still visible
+from the block around it. The code is a different one, `E1002`:
+
 ```actus
 verb main() {
     erg count = 1;
@@ -175,27 +177,79 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1001] at 4:9: duplicate binding `count`
+/home/you/hello/src/main.act: error[E1002] at 4:9: shadowed binding `count`
 ```
 
 Other languages call this _shadowing_. Actus does not have it. Choose a new
 name, or change the existing variable with `=`.
 
+Two blocks next to each other do not see each other's variables, so each of
+them can use the same name:
+
+```actus
+verb main() {
+    erg ready = true;
+    if ready {
+        erg count = 1;
+        print(int: count);
+    }
+    if ready {
+        erg count = 2;
+        print(int: count);
+    }
+}
+```
+
+```bash
+actus run
+```
+
+```text
+1
+2
+process exited with status 0
+```
+
 The counter of a `for` loop is the exception. It belongs to the loop, so two
 loops one after the other can both use `i`. You will see this in
 [Conditions and loops](/language/conditions-and-loops/).
 
-## Moving a value
+## Copying and moving
 
-This is the rule that surprises most beginners. When you write
-`erg second = first;`, the value moves from `first` to `second`. The name
-`first` can no longer be used, even though it holds a plain integer:
+What `erg second = first;` does depends on the type of `first`. A number, a
+`Bool` or a decimal number is copied. Both names keep a value, and changing
+one does not change the other:
 
 ```actus
 verb main() {
     erg first = 1;
     erg second = first;
+    first = 2;
     print(int: first);
+    print(int: second);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+2
+1
+process exited with status 0
+```
+
+This holds for `Int`, `Bool`, `Usize`, the integer types such as `u8` and
+`i64`, and `f32` and `f64`. A value of any other type moves. After
+`erg second = first;` the value belongs to `second`, and the name `first`
+can no longer be used. A `String` is one of these types:
+
+```actus
+verb main() {
+    erg first = "hello";
+    erg second = first;
+    print(string: first);
 }
 ```
 
@@ -204,10 +258,13 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1005] at 4:16: use of moved binding `first`
+/home/you/hello/src/main.act: error[E1005] at 4:19: use of moved binding `first`
 ```
 
-If you need both variables, copy the value on purpose with `copy`:
+A struct, an enum and an array move in the same way. You will meet structs in
+[Structs, enums and case](/language/structs-enums-and-case/#copying-a-struct).
+
+For a number you can also write the copy out with `copy`:
 
 ```actus
 verb main() {
@@ -229,10 +286,9 @@ actus run
 process exited with status 0
 ```
 
-`copy(value: abs first)` makes a new `Int` and leaves `first` as it was. After
-that, `first = 2;` changes only `first`. `copy` works for simple whole-number
-and true-or-false values. It does not work for strings or other values that
-own memory.
+`copy(value: abs first)` makes a new `Int` and leaves `first` as it was.
+For a number it does the same as `erg second = first;`, so you do not need
+it. It does not work for strings or other values that own memory.
 
 The `abs` inside the call is a role. It says that `copy` only looks at
 `first`. You will meet it again in [Verbs](/language/verbs/) and
@@ -320,8 +376,10 @@ exists. [Ownership roles](/language/ownership-roles/) covers them.
   the compiler can tell it from the value.
 - You can assign a new value of the same type to an `erg` variable.
 - A variable needs a value when it is created.
-- A name can be declared once in a verb. There is no shadowing.
-- `erg b = a;` moves the value. Use `copy(value: abs a)` to keep `a`.
+- A name can be declared once in a block, and a nested block cannot reuse a
+  name that is still visible. There is no shadowing.
+- `erg b = a;` copies a number, a `Bool` or a float, and `a` stays usable. It
+  moves any other value, such as a `String`, and then `a` cannot be used.
 - `const` gives a fixed name to a value, and you cannot assign to it.
 
 Next: [Numbers](/language/numbers/).

@@ -234,6 +234,56 @@ In `half_of_quotient`, the line
 second report prints `division by zero`. Inside a verb whose return type is a
 `Result`, you can also write `Ok(...)` and `Err(...)` without the type.
 
+You can also write `?` inside a larger expression, for example in the
+condition of an `if`. If the call fails, the verb returns the error at that
+point:
+
+```actus
+enum DivideError {
+    ByZero,
+}
+
+verb main() {
+    erg top = 20;
+    erg five = 5;
+    erg zero = 0;
+    report(top: abs top, bottom: abs five);
+    report(top: abs top, bottom: abs zero);
+}
+
+verb report(abs top: Int, abs bottom: Int) {
+    erg result = describe(top: abs top, bottom: abs bottom);
+    case dat result {
+        Result.Ok(flag) => print(int: flag),
+        Result.Err(_) => print(string: "division by zero"),
+    };
+}
+
+verb describe(abs top: Int, abs bottom: Int) -> Result[Int, DivideError] {
+    if divide(top: abs top, bottom: abs bottom)? > 3 {
+        return Ok(1);
+    }
+    return Ok(0);
+}
+
+verb divide(abs top: Int, abs bottom: Int) -> Result[Int, DivideError] {
+    if bottom == 0 {
+        return Err(DivideError.ByZero);
+    }
+    return Ok(top / bottom);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+1
+division by zero
+process exited with status 0
+```
+
 The `?` has two conditions. The verb that uses it must return a `Result`, and
 the error types must be the same.
 

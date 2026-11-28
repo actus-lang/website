@@ -354,7 +354,7 @@ verb returns_nothing() {
 
 ```text
 running 2 tests (4 filtered)
-test tests::returns_nothing ... FAILED (0 ms, ./tests/bad.act: error[E1141] at 1:1: `returns_nothing` returns nothing, so its call has no value to bind or use; call it as a statement on its own)
+test tests::returns_nothing ... FAILED (0 ms, ./tests/bad.act: error[E1141]: `returns_nothing` returns nothing, so its call has no value to bind or use; call it as a statement on its own)
 test tests::area_through_the_facade ... FAILED (0 ms, test group `tests` failed to build; the diagnostic is reported with `tests::returns_nothing`)
 test result: FAILED. 0 passed; 2 failed; finished in 0 ms
 ```
@@ -412,7 +412,7 @@ error too. Older versions of Actus used that layout, one file for each source
 file. The message says where the file belongs:
 
 ```text
-error: ./tests/geometry/rect.act: error[E1143] at 1:1: invalid test layout at `./tests/geometry/rect.act`: project tests are directly in `tests/`, not in subdirectories; move it to `./src/geometry/tests/rect.act`
+error: ./tests/geometry/rect.act: error[E1143]: invalid test layout at `./tests/geometry/rect.act`: project tests are directly in `tests/`, not in subdirectories; move it to `./src/geometry/tests/rect.act`
 ```
 
 The same code, `E1143`, is used when a module `tests` folder has a folder
@@ -460,6 +460,7 @@ These options select tests, or change how they run:
 | `--file <path>`       | only tests in files whose path contains `<path>`                    |
 | `--module <path>`     | only tests in modules whose name contains `<path>`                  |
 | `--test-threads <n>`  | run at most `n` tests at the same time. The default is the number of processor cores |
+| `--release`, `--profile <name>` | build the test programs with that profile, as for `actus build`. The default is the `profile` of `Actus.toml` |
 | `--strict`            | use the strict rules. See [Everyday commands](/tools/everyday-commands/#strict-checking) |
 
 Try `--list` first when you are not sure what a word will select:
@@ -514,6 +515,21 @@ running 2 tests (3 filtered)
 test geometry::area_of_six_by_seven ... ok (11 ms, exit code 0)
 test geometry::perimeter_of_six_by_seven ... ok (11 ms, exit code 0)
 test result: ok. 2 passed; 0 failed; finished in 169 ms
+```
+
+By default the tests are built with the profile of `Actus.toml`, which is
+`debug` in a new project. With `--release` or `--profile <name>` they are
+built with that profile, and the first line of the output names it:
+
+```bash
+actus test --release of_six
+```
+
+```text
+running 2 tests (release) (3 filtered)
+test geometry::area_of_six_by_seven ... ok (10 ms, exit code 0)
+test geometry::perimeter_of_six_by_seven ... ok (10 ms, exit code 0)
+test result: ok. 2 passed; 0 failed; finished in 32 ms
 ```
 
 The option `--mirror` of earlier versions is gone, because the layout is now

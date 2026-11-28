@@ -105,8 +105,9 @@ actus check
 /home/you/hello/src/main.act: error[E1031] at 11:16: unknown field `z` on struct `Point`
 ```
 
-A struct follows the same rule as other values when you assign it to a new
-variable: it moves. After `erg other = point;` the name `point` is gone.
+A struct is not a number, so it is not copied when you assign it to a new
+variable: it moves. This is true even when all its fields are plain numbers.
+After `erg other = point;` the name `point` is gone.
 
 ```actus
 struct Point {
@@ -131,6 +132,72 @@ actus check
 ```text
 /home/you/hello/src/main.act: error[E1005] at 12:16: use of moved binding `point`
 ```
+
+### Copying a struct
+
+If you need two separate points, the struct must say that it may be copied.
+Write `meta copy` above its declaration, and write each copy yourself with
+`copy`. No copy ever happens without a `copy` in the source:
+
+```actus
+meta copy
+struct Point {
+    x: Int,
+    y: Int,
+}
+
+verb main() {
+    erg point: Point = Point {
+        x: 1,
+        y: 2,
+    };
+    erg other = copy(value: abs point);
+    point.x = 10;
+    print(int: point.x);
+    print(int: other.x);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+10
+1
+process exited with status 0
+```
+
+`other` is a new `Point`, and changing `point` does not change it. Without
+`meta copy`, the same `copy` is an error:
+
+```actus
+struct Point {
+    x: Int,
+    y: Int,
+}
+
+verb main() {
+    erg point: Point = Point {
+        x: 1,
+        y: 2,
+    };
+    erg other = copy(value: abs point);
+    print(int: other.x);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1021] at 11:33: invalid `value` argument in intrinsic `copy`
+```
+
+`meta copy` is only accepted when every field can be copied: a number, a
+`Bool`, a float, or another `meta copy` type. A struct with a `String` field
+cannot be `meta copy`. Enums work the same way.
 
 ## Enums
 
@@ -286,6 +353,77 @@ process exited with status 0
 
 Arms are tried from the top. An arm after `_` could never run, so the compiler rejects it. Put `_` last.
 
+### case on a Bool
+
+A `Bool` has two values, so `true` and `false` cover everything and you do
+not need `_`:
+
+```actus
+verb main() {
+    erg ready = true;
+    erg code = case ready {
+        true => 1,
+        false => 0,
+    };
+    print(int: code);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+1
+process exited with status 0
+```
+
+If an arm is missing, the message names the value:
+
+```actus
+verb main() {
+    erg ready = true;
+    erg code = case ready {
+        true => 1,
+    };
+    print(int: code);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1045] at 3:16: non-exhaustive match on `Bool`; missing: false
+```
+
+A `_` after both values can never match, so it is an error. The same is true
+for a `_` after arms that already name every variant of an enum:
+
+```actus
+verb main() {
+    erg ready = true;
+    erg code = case ready {
+        true => 1,
+        false => 0,
+        _ => 2,
+    };
+    print(int: code);
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1046] at 6:9: unreachable pattern `_`
+```
+
+Numbers have too many values to list, so a `case` on a number always needs
+`_`, as in the example before.
+
 ### Guards
 
 An arm can have a condition. Write `if` after the pattern. The arm is used
@@ -379,6 +517,9 @@ apart with `case` instead.
 - `case` matches a value against patterns, binds the data inside a variant,
   and must cover every possibility. `_` matches the rest, and `if` adds a
   condition.
-- Assigning a struct to a new variable moves it.
+- Assigning a struct to a new variable moves it. A struct declared with
+  `meta copy` can be copied, and the copy is written as `copy(value: abs x)`.
+- A `case` on a `Bool` is complete with `true` and `false`. A `_` after every
+  value is an error.
 
 Next: [Ownership roles](/language/ownership-roles/).
