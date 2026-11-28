@@ -104,24 +104,16 @@ actus check
 ```
 
 ```text
-error: cannot parse `/home/you/shapes/Actus.toml`: TOML parse error at line 6, column 1
-  |
-6 | foo = 1
-  | ^^^
-unknown field `foo`, expected one of `name`, `version`, `edition`, `entry`, `source_root`, `source_limits`, `dependencies`
-
+/home/you/shapes/Actus.toml: error[E1800] at 6:1: cannot parse the manifest: unknown field `foo`, expected one of `name`, `version`, `edition`, `entry`, `source_root`, `source_limits`, `dependencies`
 ```
 
-The same happens for a profile that does not exist. The error names the values
-that are allowed:
+The message names the file, and the line and column of the key that is wrong.
+
+The same happens for a profile that does not exist. The error points at the
+value and names the values that are allowed:
 
 ```text
-error: cannot parse `/home/you/shapes/Actus.toml`: TOML parse error at line 9, column 11
-  |
-9 | profile = "fast"
-  |           ^^^^^^
-unknown variant `fast`, expected one of `debug`, `release`, `size`
-
+/home/you/shapes/Actus.toml: error[E1800] at 9:11: cannot parse the manifest: unknown variant `fast`, expected one of `debug`, `release`, `size` in `build.profile`
 ```
 
 ## Source layout
@@ -225,24 +217,24 @@ the same module can use each other's private verbs freely.
 
 ### Common module errors
 
-Forgetting the import gives the same kind of error. Here `main.act` has no
-`import geometry;` line:
+Forgetting the import gives an error too. Here `main.act` is the first
+program of this section without its `import geometry;` line:
 
 ```text
-/home/you/shapes/src/main.act: error[E1069] at 2:18: unknown verb `geometry::area`
+/home/you/shapes/src/main.act: error[E1069] at 4:18: unknown verb `geometry::area`
 ```
 
 If you import a folder that has no facade, or a name that is not a module at
 all, the compiler tells you which file it expected:
 
 ```text
-/home/you/shapes/src/main.act: error[E1101] at 1:1: module `missing` is missing its canonical facade `/home/you/shapes/src/missing/missing.act`
+/home/you/shapes/src/main.act: error[E1101]: module `missing` is missing its canonical facade `/home/you/shapes/src/missing/missing.act`
 ```
 
 If a facade opens a file that is not there:
 
 ```text
-/home/you/shapes/src/main.act: error[E1104] at 1:1: module `tools` facade `/home/you/shapes/src/tools/tools.act` references unknown sibling `gone.act`
+/home/you/shapes/src/tools/tools.act: error[E1104] at 1:1: module `tools` facade `/home/you/shapes/src/tools/tools.act` references unknown sibling `gone.act`
 ```
 
 ### Keep a helper inside the module
@@ -363,7 +355,7 @@ process exited with status 0
 When you import more than one module, `actus fmt` puts them in one block, as
 above. Inside the block, each name is a module path. `std::io` becomes `io`.
 
-Among the standard modules of Actus 0.1.5 are `std::io`, `std::fs`,
+Among the standard modules of Actus 0.2.1 are `std::io`, `std::fs`,
 `std::path`, `std::process`, `std::string` and `std::time`. They need
 `runtime = "std"`. The page [Printing and input/output](/language/printing-and-io/)
 shows `std::io`.
@@ -444,7 +436,7 @@ project it is short:
 lockfile_version = 3
 runtime = "std"
 runtime_version = "0.1.0"
-runtime_checksum = "a52d6f47400915c2"
+runtime_checksum = "9eb70f51c65a6f1d"
 package = []
 ```
 
@@ -455,7 +447,7 @@ checksum of its files:
 lockfile_version = 3
 runtime = "std"
 runtime_version = "0.1.0"
-runtime_checksum = "a52d6f47400915c2"
+runtime_checksum = "9eb70f51c65a6f1d"
 
 [[package]]
 name = "mathkit"
@@ -474,7 +466,7 @@ actus check
 ```
 
 ```text
-error: LockfileOutOfDate: Actus.lock does not match Actus.toml dependencies
+/home/you/shapes/Actus.lock: error[E1800]: Actus.lock is out of date: it does not match the dependencies in Actus.toml; run `actus lock` to update it
 ```
 
 Run `actus lock` to bring the file up to date:

@@ -74,6 +74,7 @@ runtime = "std"
 `src/main.act` is your program:
 
 ```actus
+"""Entry point of the new program: print a greeting to standard output."""
 verb main() {
     print(string: "Hello, world!");
 }
@@ -81,7 +82,10 @@ verb main() {
 
 A `verb` is a function. `main` is where the program starts. `print` writes a
 line of text. The word before the colon, `string`, is the name of the
-argument.
+argument. The text between the `"""` marks above the verb is its
+documentation. The compiler keeps it with the verb, and
+[strict checking](/tools/everyday-commands/#strict-checking) asks for it on
+every verb.
 
 The `.gitignore` file keeps build output out of Git.
 

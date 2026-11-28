@@ -137,7 +137,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1068] at 2:5: literal `300` is outside the range of `u8`
+/home/you/hello/src/main.act: error[E1068] at 2:21: literal `300` is outside the range of `u8`
 ```
 
 ## Arithmetic
@@ -672,7 +672,7 @@ Here `small as u32` is worked out first and then added to `big`.
 The type list of the language reference also names `f32` and `f64`, for
 decimal numbers, with the note that they are for places where the backend and
 the contract support them. The programs in this guide use whole numbers only.
-In 0.1.5 you can store a float in a variable, compare two floats of the same
+In 0.2.1 you can store a float in a variable, compare two floats of the same
 width, and put a minus sign in front of one, as in `-x`. Nothing else works
 yet. For example, `+`, `-`, `*` and `/` on an `f64` are rejected, and
 `print` has no float form. Do not build on them yet.

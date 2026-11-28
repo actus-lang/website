@@ -13,7 +13,7 @@ role. There are four of them: `erg`, `abs`, `ins` and `dat`.
 | `erg` | owner        | You own the value. You may read it, change it and hand it on. |
 | `abs` | view         | You may only look at the value. The owner keeps it.         |
 | `ins` | loan         | You may change the value during this call. The owner gets it back. |
-| `dat` | transfer     | The value is handed over for good. The old owner cannot use it again. |
+| `dat` | transfer     | The value is handed over for good. The old owner cannot use it again. A number or a `Bool` is copied. |
 
 You have already seen all four. This page goes through them one at a time,
 with the mistakes the compiler catches for each one.
@@ -55,6 +55,8 @@ actus run
 2
 process exited with status 0
 ```
+
+The argument can also be a calculation, as in `add_one(value: erg n + 1)`.
 
 ## abs: look but do not touch
 
@@ -357,9 +359,40 @@ actus check
 ```
 
 You will recognise this message. It is the same one you got in
-[Variables and values](/language/variables-and-values/#moving-a-value) when a
-value was moved with `erg second = first;`. A move is a move, whether it is
-an assignment or a `dat` call.
+[Variables and values](/language/variables-and-values/#copying-and-moving) when
+a `String` was moved with `erg second = first;`. A move is a move, whether it
+is an assignment or a `dat` call.
+
+A number is different. It is a simple value, and `dat` hands over a copy of
+it, so the caller can still use its own. The argument can be a calculation
+too:
+
+```actus
+verb double(dat value: Int) -> Int {
+    return value * 2;
+}
+
+verb main() {
+    erg n = 4;
+    print(int: double(value: dat n));
+    print(int: double(value: dat n + 1));
+    print(int: n);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+8
+10
+4
+process exited with status 0
+```
+
+This holds for the same types that `erg second = first;` copies. A struct
+moves when you pass it with `dat`, as `Counter` did above.
 
 Use `dat` when a verb should finish with a value for good, such as closing a
 file or turning one value into another. If the verb only reads or changes it
@@ -443,7 +476,9 @@ These are the errors from this page. Each is a promise that was broken:
 - The role is written in the declaration and again in the call, and they
   must match.
 - While a view or a loan exists, the owner cannot be changed in other ways.
-- After a `dat` call or an assignment, the old name cannot be used.
+- After a `dat` call or an assignment, the old name cannot be used when the
+  value is a struct or a `String`. A number is copied, and the old name keeps
+  working.
 - The roles make the flow of data readable from the calls alone.
 
 Next: [Errors: Result and Option](/language/errors/).
