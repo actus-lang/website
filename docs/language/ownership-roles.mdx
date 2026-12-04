@@ -32,7 +32,7 @@ A parameter can be `erg` too. The verb then gets a value of its own to use and
 change. In the next program, `add_one` changes its own `value`, and for a
 plain `Int` the caller's `n` is not touched:
 
-```actus
+```actus run
 verb add_one(erg value: Int) -> Int {
     value += 1;
     return value;
@@ -41,8 +41,8 @@ verb add_one(erg value: Int) -> Int {
 verb main() {
     erg n = 1;
     erg bigger = add_one(value: erg n);
-    print(int: n);
-    print(int: bigger);
+    println(int: n);
+    println(int: bigger);
 }
 ```
 
@@ -63,7 +63,7 @@ The argument can also be a calculation, as in `add_one(value: erg n + 1)`.
 `abs` gives read-only access. Use it for every parameter that a verb only
 needs to read. Then the caller can see from the call that its value is safe:
 
-```actus
+```actus run
 verb main() {
     erg score = 10;
     show(value: abs score);
@@ -72,7 +72,7 @@ verb main() {
 }
 
 verb show(abs value: Int) {
-    print(int: value);
+    println(int: value);
 }
 ```
 
@@ -89,7 +89,7 @@ process exited with status 0
 `show` reads the value twice, and `score` is still ours afterwards. If a verb
 tries to change something it only has a view of, the compiler refuses:
 
-```actus
+```actus fails=E1051
 verb main() {
     erg n = 1;
     change(value: abs n);
@@ -118,12 +118,12 @@ You can also make a view in a variable with `ref`:
 `abs view = ref n;`. While a view of `n` exists, `n` is frozen. Nobody can
 change it, because the view would then see a value that moved under it:
 
-```actus
+```actus fails=E1011
 verb main() {
     erg n = 1;
     abs view = ref n;
     n += 1;
-    print(int: view);
+    println(int: view);
 }
 ```
 
@@ -145,9 +145,9 @@ allowed. The view `view` comes from `ref n`, so `n += 1;` is not allowed while
 A view only makes sense while the value it looks at exists. A verb cannot
 return a view of its own local variable:
 
-```actus
+```actus fails=E1018
 verb main() {
-    print(int: make());
+    println(int: make());
 }
 
 verb make() -> Int {
@@ -170,12 +170,12 @@ actus check
 `ins` lends a value to a verb so that the verb can change it. When the call
 ends, the value is back with its owner, and it keeps the change:
 
-```actus
+```actus run
 verb main() {
     erg n = 1;
     bump(value: ins n);
     bump(value: ins n);
-    print(int: n);
+    println(int: n);
 }
 
 verb bump(ins value: Int) {
@@ -195,13 +195,13 @@ process exited with status 0
 `bump` added 1 twice, and `n` is 3. The caller writes `ins n` to say: yes, I
 allow this call to change `n`. A verb can take more than one loan:
 
-```actus
+```actus run
 verb main() {
     erg a = 1;
     erg b = 2;
     bump_both(first: ins a, second: ins b);
-    print(int: a);
-    print(int: b);
+    println(int: a);
+    println(int: b);
 }
 
 verb bump_both(ins first: Int, ins second: Int) {
@@ -226,7 +226,7 @@ A loan is exclusive. While a verb may change `a`, nothing else may look at
 `a` or change it. This is the rule that stops many bugs. Passing the same
 variable as two loans is refused:
 
-```actus
+```actus fails=E1065
 verb main() {
     erg a = 1;
     bump_both(first: ins a, second: ins a);
@@ -249,7 +249,7 @@ actus check
 The same holds for a loan together with a view of the same variable. The
 verb could read `amount` after changing `target`, and get a surprise:
 
-```actus
+```actus fails=E1065
 verb main() {
     erg n = 1;
     add_to(target: ins n, amount: abs n);
@@ -273,7 +273,7 @@ actus check
 The role in the call has to match the role in the declaration. If a verb
 asks for `ins`, `abs` is not enough, and the other way around:
 
-```actus
+```actus fails=E1016
 verb main() {
     erg n = 1;
     bump(value: abs n);
@@ -301,7 +301,7 @@ in the declaration.
 `dat` moves a value to the verb. From then on the verb owns it, and the
 caller must not use it again:
 
-```actus
+```actus run
 struct Counter {
     count: Int,
 }
@@ -311,7 +311,7 @@ verb main() {
         count: 7,
     };
     erg total = finish(counter: dat counter);
-    print(int: total);
+    println(int: total);
 }
 
 verb finish(dat counter: Counter) -> Int {
@@ -331,7 +331,7 @@ process exited with status 0
 `finish` takes the counter and returns its count. It is the last use of
 `counter` in `main`. If `main` uses it again, the compiler stops it:
 
-```actus
+```actus fails=E1005
 struct Counter {
     count: Int,
 }
@@ -341,8 +341,8 @@ verb main() {
         count: 7,
     };
     erg total = finish(counter: dat counter);
-    print(int: total);
-    print(int: counter.count);
+    println(int: total);
+    println(int: counter.count);
 }
 
 verb finish(dat counter: Counter) -> Int {
@@ -355,7 +355,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1005] at 11:16: use of moved binding `counter`
+/home/you/hello/src/main.act: error[E1005] at 11:18: use of moved binding `counter`
 ```
 
 You will recognise this message. It is the same one you got in
@@ -367,16 +367,16 @@ A number is different. It is a simple value, and `dat` hands over a copy of
 it, so the caller can still use its own. The argument can be a calculation
 too:
 
-```actus
+```actus run
 verb double(dat value: Int) -> Int {
     return value * 2;
 }
 
 verb main() {
     erg n = 4;
-    print(int: double(value: dat n));
-    print(int: double(value: dat n + 1));
-    print(int: n);
+    println(int: double(value: dat n));
+    println(int: double(value: dat n + 1));
+    println(int: n);
 }
 ```
 
@@ -403,13 +403,13 @@ for a moment, use `abs` or `ins`.
 Now look at the calls in one program. You can tell what happens to `counter`
 without reading the verbs:
 
-```actus
+```actus run
 struct Counter {
     count: Int,
 }
 
 verb show(abs counter: Counter) {
-    print(int: counter.count);
+    println(int: counter.count);
 }
 
 verb bump(ins counter: Counter) {
@@ -428,7 +428,7 @@ verb main() {
     bump(counter: ins counter);
     show(counter: abs counter);
     erg last = finish(counter: dat counter);
-    print(int: last);
+    println(int: last);
 }
 ```
 

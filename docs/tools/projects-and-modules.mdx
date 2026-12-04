@@ -29,7 +29,7 @@ Next steps:
 ```
 
 If the folder already exists, go into it and run `actus init`. It adds
-`Actus.toml` and `src/main.act` and leaves your other files alone.
+`Actus.toml`, `Actus.lock` and `src/main.act` and leaves your other files alone.
 
 Both commands take the same options:
 
@@ -129,7 +129,7 @@ shapes/
     └── main.act
 ```
 
-`Actus.lock` appears the first time a command needs it. The `capsula` folder
+`actus new` writes `Actus.lock` with the project. The `capsula` folder
 appears when you build. Both are listed in the `.gitignore` that `actus new`
 writes, so Git leaves them out.
 
@@ -146,7 +146,7 @@ same name as the folder. The facade decides what other code may use.
 Make a module called `geometry`. Create the folder `src/geometry` with two
 files. The first is the facade, `src/geometry/geometry.act`:
 
-```actus
+```actus part project=geometry file=src/geometry/geometry.act
 open rect;
 ```
 
@@ -154,13 +154,13 @@ open rect;
 module and that its public verbs can be used from outside. The second file is
 `src/geometry/rect.act`:
 
-```actus
+```actus part project=geometry file=src/geometry/rect.act
 open verb area(abs width: Int, abs height: Int) -> Int {
     return width * height;
 }
 
 verb describe() {
-    print(string: "a rectangle");
+    println(string: "a rectangle");
 }
 ```
 
@@ -168,14 +168,14 @@ The word `open` in front of `verb` makes `area` public. `describe` has no
 `open`, so it stays private to the module. Now use the module in
 `src/main.act`:
 
-```actus
+```actus run project=geometry
 import geometry;
 
 verb main() {
     erg width = 6;
     erg height = 7;
     erg result = geometry::area(width: abs width, height: abs height);
-    print(int: result);
+    println(int: result);
 }
 ```
 
@@ -195,7 +195,7 @@ Two things must both be true for an outside file to use a verb: the verb says
 `open`, and the facade opens its file. If you leave out one of them, the verb
 is not visible. Calling the private `describe` fails:
 
-```actus
+```actus fails=E1109 project=geometry
 import geometry;
 
 verb main() {
@@ -220,6 +220,19 @@ the same module can use each other's private verbs freely.
 Forgetting the import gives an error too. Here `main.act` is the first
 program of this section without its `import geometry;` line:
 
+```actus fails=E1069 project=geometry
+verb main() {
+    erg width = 6;
+    erg height = 7;
+    erg result = geometry::area(width: abs width, height: abs height);
+    println(int: result);
+}
+```
+
+```bash
+actus check
+```
+
 ```text
 /home/you/shapes/src/main.act: error[E1069] at 4:18: unknown verb `geometry::area`
 ```
@@ -227,11 +240,39 @@ program of this section without its `import geometry;` line:
 If you import a folder that has no facade, or a name that is not a module at
 all, the compiler tells you which file it expected:
 
+```actus fails=E1101
+import missing;
+
+verb main() {
+    println(string: "never runs");
+}
+```
+
+```bash
+actus check
+```
+
 ```text
 /home/you/shapes/src/main.act: error[E1101]: module `missing` is missing its canonical facade `/home/you/shapes/src/missing/missing.act`
 ```
 
-If a facade opens a file that is not there:
+If a facade opens a file that is not there, the facade is `src/tools/tools.act`:
+
+```actus part project=tools file=src/tools/tools.act
+open gone;
+```
+
+```actus fails=E1104 project=tools
+import tools;
+
+verb main() {
+    println(string: "never runs");
+}
+```
+
+```bash
+actus check
+```
 
 ```text
 /home/you/shapes/src/tools/tools.act: error[E1104] at 1:1: module `tools` facade `/home/you/shapes/src/tools/tools.act` references unknown sibling `gone.act`
@@ -243,7 +284,7 @@ Sometimes a verb should be shared by the files of a module but not by the rest
 of the program. Put it in its own file and open that file with `open unit`.
 Change `src/geometry/geometry.act` to this:
 
-```actus
+```actus part project=geometry file=src/geometry/geometry.act
 open rect;
 
 open unit helpers;
@@ -251,7 +292,7 @@ open unit helpers;
 
 Add `src/geometry/helpers.act`:
 
-```actus
+```actus part project=geometry file=src/geometry/helpers.act
 open verb doubled(abs value: Int) -> Int {
     return value * 2;
 }
@@ -259,7 +300,7 @@ open verb doubled(abs value: Int) -> Int {
 
 And add a verb to `src/geometry/rect.act` that uses it:
 
-```actus
+```actus part project=geometry file=src/geometry/rect.act
 open verb area(abs width: Int, abs height: Int) -> Int {
     return width * height;
 }
@@ -271,14 +312,14 @@ open verb perimeter(abs width: Int, abs height: Int) -> Int {
 
 `perimeter` is public and calls `doubled`. Run both from `main.act`:
 
-```actus
+```actus run project=geometry
 import geometry;
 
 verb main() {
     erg width = 6;
     erg height = 7;
-    print(int: geometry::area(width: abs width, height: abs height));
-    print(int: geometry::perimeter(width: abs width, height: abs height));
+    println(int: geometry::area(width: abs width, height: abs height));
+    println(int: geometry::perimeter(width: abs width, height: abs height));
 }
 ```
 
@@ -295,12 +336,12 @@ process exited with status 0
 But `main.act` cannot call `doubled` itself, because the facade opened it for
 the module only. This `main.act` tries:
 
-```actus
+```actus fails=E1109 project=geometry
 import geometry;
 
 verb main() {
     erg side = 5;
-    print(int: geometry::doubled(value: abs side));
+    println(int: geometry::doubled(value: abs side));
 }
 ```
 
@@ -309,7 +350,7 @@ actus check
 ```
 
 ```text
-/home/you/shapes/src/main.act: error[E1109] at 5:16: private declaration `doubled` from module `geometry` is not exported by facade `/home/you/shapes/src/geometry/geometry.act`; help: `doubled` is already `open`, but the facade exports `helpers` only to its unit; to export it, change `open unit helpers;` to `open helpers;` in `/home/you/shapes/src/geometry/geometry.act`
+/home/you/shapes/src/main.act: error[E1109] at 5:18: private declaration `doubled` from module `geometry` is not exported by facade `/home/you/shapes/src/geometry/geometry.act`; help: `doubled` is already `open`, but the facade exports `helpers` only to its unit; to export it, change `open unit helpers;` to `open helpers;` in `/home/you/shapes/src/geometry/geometry.act`
 ```
 
 The help line names the real cause. `doubled` already has `open`, but the
@@ -323,23 +364,78 @@ saw for `describe`. A verb with `open` in a file that the facade does not list
 at all gets a third line. It says that the facade does not export the file and
 tells you to add `open helpers;` to the facade, with the path of the facade.
 
-## The standard library
+## Imports belong to one module
 
-The standard library is a set of modules whose names start with `std::`. You
-import them in the same way:
+An `import` works in the module whose file writes it. Two rules follow from
+that, and both give the error `E1119` when they are broken.
 
-```actus
-import {
-    std::io,
-    geometry,
-};
+**A plain import opens nothing.** `import { a };` gives the file the name `a`,
+and nothing else. The verbs of `a` are not in scope without their name. Say
+which module a verb comes from with `a::seven()`. Or ask for the verbs
+explicitly with `import { open a };`, which brings every public verb of `a`
+into scope. A selecting import, `import { a { seven } };`, brings only the
+names you list.
+
+Here the module `a` has one public verb, `seven`:
+
+```actus part project=reach file=src/a/a.act
+open seven;
+```
+
+```actus part project=reach file=src/a/seven.act
+open verb seven() -> Int {
+    return 7;
+}
+```
+
+The module `b` imports `a` with a plain import and then calls `seven` with no
+name in front of it:
+
+```actus part project=reach file=src/b/b.act
+open via;
+```
+
+```actus part project=reach file=src/b/via.act
+import { a };
+
+open verb via_b() -> Int {
+    return seven();
+}
+```
+
+```actus fails=E1119 project=reach
+import b;
 
 verb main() {
-    erg width = 6;
-    erg height = 7;
-    erg label = "area:";
-    io::print(abs label);
-    print(int: geometry::area(width: abs width, height: abs height));
+    println(int: b::via_b());
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/shapes/src/b/via.act: error[E1119] at 4:12: `seven` is exported by module `a`, which module `b` imports without `open`; a plain import binds only the namespace `a`, so write `a::seven` or import it with `import { open a }`
+```
+
+The message names the verb, the module that exports it, and the two ways out.
+The first one is the better one, because the reader of `b` sees where `seven`
+comes from. Change the call to `a::seven()`:
+
+```actus part project=reach file=src/b/via.act
+import { a };
+
+open verb via_b() -> Int {
+    return a::seven();
+}
+```
+
+```actus run project=reach
+import b;
+
+verb main() {
+    println(int: b::via_b());
 }
 ```
 
@@ -348,17 +444,142 @@ actus run
 ```
 
 ```text
-area:42
+7
+process exited with status 0
+```
+
+**Imports are not inherited.** A module inside another module is a folder
+inside its folder. The inner module does not see the imports of the outer one.
+Here the module `b` imports `a` and has a child module `c` that uses `a` too:
+
+```actus part project=nested file=src/a/a.act
+open seven;
+```
+
+```actus part project=nested file=src/a/seven.act
+open verb seven() -> Int {
+    return 7;
+}
+```
+
+```actus part project=nested file=src/b/b.act
+import { a };
+
+open c;
+
+open verb outer() -> Int {
+    return a::seven();
+}
+```
+
+```actus part project=nested file=src/b/c/c.act
+open inner;
+```
+
+```actus part project=nested file=src/b/c/inner.act
+open verb deep() -> Int {
+    return a::seven();
+}
+```
+
+```actus fails=E1119 project=nested
+import b;
+
+verb main() {
+    println(int: b::outer());
+    println(int: b::deep());
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/shapes/src/b/c/inner.act: error[E1119] at 2:12: `a::seven` is imported by module `b`, not by `b::c`; imports are not inherited, so add the import to a file of `b::c`: `import { a }` and qualify the name with `a::`, or `import { open a }`
+```
+
+The import in `b` is for `b`. The module `b::c` writes its own import. Add it
+to `src/b/c/inner.act`:
+
+```actus part project=nested file=src/b/c/inner.act
+import { a };
+
+open verb deep() -> Int {
+    return a::seven();
+}
+```
+
+```actus run project=nested
+import b;
+
+verb main() {
+    println(int: b::outer());
+    println(int: b::deep());
+}
+```
+
+```bash
+actus run
+```
+
+```text
+7
+7
+process exited with status 0
+```
+
+The same holds for the standard library. A child module that calls a
+`std::string` verb needs its own `import std::string;`, even when its parent has
+one. The parent facade opens `c`, so `main` reaches `deep` as `b::deep()`.
+
+## The standard library
+
+The standard library is a set of modules whose names start with `std::`. You
+import them in the same way:
+
+```actus run project=geometry
+import {
+    std::string,
+    geometry,
+};
+
+verb main() {
+    erg width = 6;
+    erg height = 7;
+    erg word = "area";
+    erg length = string::string_length(text: abs word);
+    case dat length {
+        Result.Ok(count) => println(int: count),
+        Result.Err(_) => println(string: "cannot measure"),
+    };
+    println(int: geometry::area(width: abs width, height: abs height));
+}
+```
+
+```bash
+actus run
+```
+
+```text
+4
+42
 process exited with status 0
 ```
 
 When you import more than one module, `actus fmt` puts them in one block, as
-above. Inside the block, each name is a module path. `std::io` becomes `io`.
+above. Inside the block, each name is a module path. `std::string` becomes
+`string`.
 
-Among the standard modules of Actus 0.2.1 are `std::io`, `std::fs`,
+`string::string_length` returns the length of a `String` in bytes. It can fail,
+so it returns a `Result`, and the program takes it apart with `case`, as in
+[Errors: Result and Option](/language/errors/). The console calls, such as
+`println`, are part of the language and need no import.
+
+Among the standard modules of Actus 0.3.0 are `std::io`, `std::fs`,
 `std::path`, `std::process`, `std::string` and `std::time`. They need
 `runtime = "std"`. The page [Printing and input/output](/language/printing-and-io/)
-shows `std::io`.
+shows how to read a line with `std::io`.
 
 ### The runtime
 
@@ -368,7 +589,7 @@ of the build:
 - `runtime = "std"` is what `actus new` writes. Every `std::` module can be
   imported.
 - `runtime = "core"` leaves the standard library out. This is for small
-  programs that must not depend on an operating system. `print` still works.
+  programs that must not depend on an operating system. `println` still works.
   Create such a project with `actus new app --runtime core`. Its
   `Actus.toml` has no `runtime` line.
 
@@ -398,7 +619,7 @@ mathkit/
 `ops.act` is the facade and contains `open basic;`. `basic.act` has one public
 verb:
 
-```actus
+```actus fragment
 open verb triple(abs value: Int) -> Int {
     return value * 3;
 }
@@ -414,12 +635,12 @@ mathkit = { path = "../mathkit" }
 
 Then import the module as `mathkit::ops`:
 
-```actus
+```actus fragment
 import mathkit::ops;
 
 verb main() {
     erg value = 14;
-    print(int: ops::triple(value: abs value));
+    println(int: ops::triple(value: abs value));
 }
 ```
 
@@ -428,7 +649,9 @@ and asks you to update the lock file. The next section explains it.
 
 ## Actus.lock
 
-`Actus.lock` is a file that Actus writes for you. It records what the
+`Actus.lock` is a file that Actus writes for you. `actus new` and `actus init`
+write it with the project, and `actus lock` writes it again. The other commands
+only read it. It records what the
 build depends on: the runtime and every package in `[dependencies]`. For a new
 project it is short:
 
@@ -436,7 +659,7 @@ project it is short:
 lockfile_version = 3
 runtime = "std"
 runtime_version = "0.1.0"
-runtime_checksum = "9eb70f51c65a6f1d"
+runtime_checksum = "5519105f540d259c"
 package = []
 ```
 
@@ -447,7 +670,7 @@ checksum of its files:
 lockfile_version = 3
 runtime = "std"
 runtime_version = "0.1.0"
-runtime_checksum = "9eb70f51c65a6f1d"
+runtime_checksum = "5519105f540d259c"
 
 [[package]]
 name = "mathkit"
@@ -457,9 +680,13 @@ path = "../mathkit"
 checksum = "59848c64185c3065"
 ```
 
-Actus creates the file by itself when it is missing. When the file is there
-but no longer matches the project, the commands stop. This happens when you
-change `[dependencies]` or `runtime`, and when a dependency's files change:
+`check`, `build`, `run`, `test` and `watch` never write the file. When it is
+missing, or when it is there but no longer matches the project, they stop.
+This happens when you change `[dependencies]` or `runtime`, and when a
+dependency's files change. A missing file gives the same error code with the
+message `Actus.lock is missing; run `actus lock` to create it`.
+
+An out of date file looks like this:
 
 ```bash
 actus check
@@ -480,7 +707,8 @@ updated `./Actus.lock`
 ```
 
 To only check, without writing, use `actus lock --check`. It exits with
-status 1 when the file is missing or out of date:
+status 1 when the file is missing or out of date. When it is up to date, it
+says so:
 
 ```bash
 actus lock --check

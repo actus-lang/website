@@ -13,18 +13,18 @@ verb. This page shows how to write your own.
 A verb declaration has the word `verb`, a name, a list of parameters in
 parentheses, an optional return type after `->`, and a body in braces.
 
-```actus
+```actus run
 verb main() {
     greet();
     erg first = 2;
     erg second = 3;
     erg total = add(left: abs first, right: abs second);
-    print(int: total);
-    print(int: add(left: abs total, right: abs 10));
+    println(int: total);
+    println(int: add(left: abs total, right: abs 10));
 }
 
 verb greet() {
-    print(string: "Hello!");
+    println(string: "Hello!");
 }
 
 verb add(abs left: Int, abs right: Int) -> Int {
@@ -61,7 +61,7 @@ argument: `add(left: abs first, right: abs second)`. This is a labelled
 argument. The label makes a call readable, because you see what each value is
 for. The labels can come in any order:
 
-```actus
+```actus run
 verb add(abs left: Int, abs right: Int) -> Int {
     return left + right;
 }
@@ -69,7 +69,7 @@ verb add(abs left: Int, abs right: Int) -> Int {
 verb main() {
     erg first = 2;
     erg second = 3;
-    print(int: add(right: abs second, left: abs first));
+    println(int: add(right: abs second, left: abs first));
 }
 ```
 
@@ -85,7 +85,7 @@ process exited with status 0
 An argument also repeats the role of its parameter. The parameter says `abs`,
 and the call says `abs first`. Leave the role out and the compiler stops you:
 
-```actus
+```actus fails=E1016
 verb add(abs left: Int, abs right: Int) -> Int {
     return left + right;
 }
@@ -93,7 +93,7 @@ verb add(abs left: Int, abs right: Int) -> Int {
 verb main() {
     erg first = 2;
     erg second = 3;
-    print(int: add(left: first, right: second));
+    println(int: add(left: first, right: second));
 }
 ```
 
@@ -102,7 +102,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1016] at 8:26: argument does not satisfy role of `left` in `add`
+/home/you/hello/src/main.act: error[E1016] at 8:28: argument does not satisfy role of `left` in `add`
 ```
 
 The role at the call site is not decoration. It shows, right where the verb
@@ -116,7 +116,7 @@ For an `abs` parameter you can also pass a number written in the call, as in
 Using a label that the verb does not have is an error, and so is the wrong
 number of arguments:
 
-```actus
+```actus fails=E1012
 verb add(abs left: Int, abs right: Int) -> Int {
     return left + right;
 }
@@ -124,7 +124,7 @@ verb add(abs left: Int, abs right: Int) -> Int {
 verb main() {
     erg first = 2;
     erg second = 3;
-    print(int: add(a: abs first, b: abs second));
+    println(int: add(a: abs first, b: abs second));
 }
 ```
 
@@ -133,17 +133,17 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1012] at 8:27: unknown parameter `a` in call to `add`
+/home/you/hello/src/main.act: error[E1012] at 8:29: unknown parameter `a` in call to `add`
 ```
 
-```actus
+```actus fails=E1015
 verb add(abs left: Int, abs right: Int) -> Int {
     return left + right;
 }
 
 verb main() {
     erg first = 2;
-    print(int: add(left: abs first));
+    println(int: add(left: abs first));
 }
 ```
 
@@ -152,7 +152,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1015] at 7:16: wrong argument count in `add`
+/home/you/hello/src/main.act: error[E1015] at 7:18: wrong argument count in `add`
 ```
 
 ## Return a value
@@ -160,7 +160,7 @@ actus check
 A verb that has a return type gives a value back with `return`. A `return`
 can be anywhere in the body, so you can leave early:
 
-```actus
+```actus run
 verb sign(abs value: Int) -> Int {
     if value < 0 {
         return -1;
@@ -181,19 +181,19 @@ verb pick(abs value: Int) -> Int {
 
 verb say(abs value: Int) {
     if value == 0 {
-        print(string: "zero");
+        println(string: "zero");
         return;
     }
-    print(string: "not zero");
+    println(string: "not zero");
 }
 
 verb main() {
     erg low = -4;
     erg high = 20;
     erg none = 0;
-    print(int: sign(value: abs low));
-    print(int: sign(value: abs none));
-    print(int: pick(value: abs high));
+    println(int: sign(value: abs low));
+    println(int: sign(value: abs none));
+    println(int: pick(value: abs high));
     say(value: abs none);
     say(value: abs high);
 }
@@ -219,7 +219,7 @@ has no return type, so it uses `return;` without a value to stop early.
 A value is returned only with `return`. If the last line of the body is an
 expression without `return`, the compiler explains what to do:
 
-```actus
+```actus fails=E0003
 verb add(abs left: Int, abs right: Int) -> Int {
     left + right
 }
@@ -227,7 +227,7 @@ verb add(abs left: Int, abs right: Int) -> Int {
 verb main() {
     erg first = 2;
     erg second = 3;
-    print(int: add(left: abs first, right: abs second));
+    println(int: add(left: abs first, right: abs second));
 }
 ```
 
@@ -242,7 +242,7 @@ actus check
 If the end of the body can be reached without a `return`, you get another
 error:
 
-```actus
+```actus fails=E1028
 verb add(abs left: Int, abs right: Int) -> Int {
     erg sum = left + right;
 }
@@ -250,7 +250,7 @@ verb add(abs left: Int, abs right: Int) -> Int {
 verb main() {
     erg first = 2;
     erg second = 3;
-    print(int: add(left: abs first, right: abs second));
+    println(int: add(left: abs first, right: abs second));
 }
 ```
 
@@ -264,7 +264,7 @@ actus check
 
 The return value has a type, and the type is checked where the value is used:
 
-```actus
+```actus fails=E1027
 verb square(abs n: Int) -> Int {
     return n * n;
 }
@@ -289,9 +289,9 @@ a line of its own runs the verb and drops the result.
 The other way round does not work. A verb without a return type, such as
 `greet`, gives nothing back, so its call cannot be used as a value:
 
-```actus
+```actus fails=E1141
 verb greet() {
-    print(string: "Hello!");
+    println(string: "Hello!");
 }
 
 verb main() {
@@ -310,6 +310,74 @@ actus check
 The same error appears when you pass such a call as an argument, use it in an
 expression or return it. Write `greet();` on a line of its own instead.
 
+## A verb that acts on a value
+
+Some verbs are about one value: bump a counter, show it. Name that parameter
+`self`. The call writes `self` like any other argument, with its role:
+
+```actus run
+struct Counter {
+    count: Int,
+}
+
+verb main() {
+    erg counter: Counter = Counter {
+        count: 0,
+    };
+    bump(self: ins counter);
+    bump(self: ins counter);
+    show(self: abs counter);
+}
+
+verb bump(ins self: Counter) {
+    self.count += 1;
+}
+
+verb show(abs self: Counter) {
+    println(int: self.count);
+}
+```
+
+```bash
+actus run
+```
+
+```text
+2
+process exited with status 0
+```
+
+`bump` changes the counter, so `main` lends it with `ins`. `show` only reads
+it, so `main` shows it with `abs`. The call tells the reader what each verb
+does to the value, in the same way as for every other argument. There is one
+form for a call. A call such as `counter.bump()` is an error (`E1152`) and the
+message names the form to write instead:
+
+```actus fails=E1152
+struct Counter {
+    count: Int,
+}
+
+verb main() {
+    erg counter: Counter = Counter {
+        count: 0,
+    };
+    counter.bump();
+}
+
+verb bump(ins self: Counter) {
+    self.count += 1;
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1152] at 9:5: `receiver.bump(...)` does not call a verb: a call names every participant with its role, so write `bump(self: ins receiver, ...)`
+```
+
 ## main and the exit status
 
 The program starts at `main`. It has no parameters. It can have no return
@@ -317,9 +385,9 @@ type, or it can return an `Int`, which becomes the exit status of the
 program. By convention 0 means success and any other number means that
 something went wrong.
 
-```actus
+```actus run
 verb main() -> Int {
-    print(string: "finishing with status 3");
+    println(string: "finishing with status 3");
     return 3;
 }
 ```
@@ -363,6 +431,7 @@ down: returning 300 gives 44.
 - `verb name(role label: Type, ...) -> Type { ... }` declares a verb.
 - Calls name every argument, and each argument carries its role:
   `add(left: abs first, right: abs second)`.
+- A parameter named `self` is called like any other: `bump(self: ins counter)`.
 - A verb gives a value back only with `return`.
 - `main` is where the program starts. Its `Int` result is the exit status.
 

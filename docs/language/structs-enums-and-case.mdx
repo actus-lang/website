@@ -14,7 +14,7 @@ is how you look at an enum.
 A struct is a record with named fields. Declare it outside any verb. Each
 field has a name and a type:
 
-```actus
+```actus run
 struct Point {
     x: Int,
     y: Int,
@@ -26,9 +26,9 @@ verb main() {
         y: 4,
     };
     point.x = 10;
-    print(int: point.x);
-    print(int: point.y);
-    print(int: sum(point: abs point));
+    println(int: point.x);
+    println(int: point.y);
+    println(int: sum(point: abs point));
 }
 
 verb sum(abs point: Point) -> Int {
@@ -60,7 +60,7 @@ Read the program from the top:
 The compiler checks that you fill in every field and that you only use fields
 that exist:
 
-```actus
+```actus fails=E1032
 struct Point {
     x: Int,
     y: Int,
@@ -70,7 +70,7 @@ verb main() {
     erg point: Point = Point {
         x: 1,
     };
-    print(int: point.x);
+    println(int: point.x);
 }
 ```
 
@@ -82,7 +82,7 @@ actus check
 /home/you/hello/src/main.act: error[E1032] at 7:24: missing field `y` in `Point` initializer
 ```
 
-```actus
+```actus fails=E1031
 struct Point {
     x: Int,
     y: Int,
@@ -93,7 +93,7 @@ verb main() {
         x: 1,
         y: 2,
     };
-    print(int: point.z);
+    println(int: point.z);
 }
 ```
 
@@ -102,14 +102,14 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1031] at 11:16: unknown field `z` on struct `Point`
+/home/you/hello/src/main.act: error[E1031] at 11:18: unknown field `z` on struct `Point`
 ```
 
 A struct is not a number, so it is not copied when you assign it to a new
 variable: it moves. This is true even when all its fields are plain numbers.
 After `erg other = point;` the name `point` is gone.
 
-```actus
+```actus fails=E1005
 struct Point {
     x: Int,
     y: Int,
@@ -121,7 +121,7 @@ verb main() {
         y: 2,
     };
     erg other = point;
-    print(int: point.x);
+    println(int: point.x);
 }
 ```
 
@@ -130,7 +130,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1005] at 12:16: use of moved binding `point`
+/home/you/hello/src/main.act: error[E1005] at 12:18: use of moved binding `point`
 ```
 
 ### Copying a struct
@@ -139,7 +139,7 @@ If you need two separate points, the struct must say that it may be copied.
 Write `meta copy` above its declaration, and write each copy yourself with
 `copy`. No copy ever happens without a `copy` in the source:
 
-```actus
+```actus run
 meta copy
 struct Point {
     x: Int,
@@ -153,8 +153,8 @@ verb main() {
     };
     erg other = copy(value: abs point);
     point.x = 10;
-    print(int: point.x);
-    print(int: other.x);
+    println(int: point.x);
+    println(int: other.x);
 }
 ```
 
@@ -171,7 +171,7 @@ process exited with status 0
 `other` is a new `Point`, and changing `point` does not change it. Without
 `meta copy`, the same `copy` is an error:
 
-```actus
+```actus fails=E1021
 struct Point {
     x: Int,
     y: Int,
@@ -183,7 +183,7 @@ verb main() {
         y: 2,
     };
     erg other = copy(value: abs point);
-    print(int: other.x);
+    println(int: other.x);
 }
 ```
 
@@ -204,7 +204,7 @@ cannot be `meta copy`. Enums work the same way.
 An enum is a value that is exactly one of a fixed list of variants. A traffic
 light is red, yellow or green, and never two of them at once:
 
-```actus
+```actus run
 enum Light {
     Red,
     Yellow,
@@ -218,7 +218,7 @@ verb main() {
         Light.Yellow => 5,
         Light.Green => 25,
     };
-    print(int: wait);
+    println(int: wait);
 }
 ```
 
@@ -245,7 +245,7 @@ A variant can carry values. There are three kinds in one enum below:
 - `Square(Int)` carries one `Int`.
 - `Rect {width: Int, height: Int}` carries named fields.
 
-```actus
+```actus run
 enum Shape {
     Dot,
     Square(Int),
@@ -256,9 +256,9 @@ verb main() {
     erg dot: Shape = Shape.Dot;
     erg square: Shape = Shape.Square(4);
     erg rect: Shape = Shape.Rect(width: 3, height: 5);
-    print(int: area(shape: abs dot));
-    print(int: area(shape: abs square));
-    print(int: area(shape: abs rect));
+    println(int: area(shape: abs dot));
+    println(int: area(shape: abs square));
+    println(int: area(shape: abs rect));
 }
 
 verb area(abs shape: Shape) -> Int {
@@ -291,7 +291,7 @@ that arm. `Shape.Rect {width: w, height: h}` names the two fields `w` and `h`.
 `case` has to handle every variant. If you forget one, the program does not
 compile, and the message names the missing variant:
 
-```actus
+```actus fails=E1045
 enum Light {
     Red,
     Yellow,
@@ -304,7 +304,7 @@ verb main() {
         Light.Red => 30,
         Light.Yellow => 5,
     };
-    print(int: wait);
+    println(int: wait);
 }
 ```
 
@@ -324,12 +324,12 @@ compiler shows you every `case` that needs a new arm.
 To cover all the remaining possibilities at once, use `_`. It matches
 anything. This also lets you use `case` on numbers:
 
-```actus
+```actus run
 verb main() {
     erg a = 1;
     erg b = 50;
-    print(int: size(n: abs a));
-    print(int: size(n: abs b));
+    println(int: size(n: abs a));
+    println(int: size(n: abs b));
 }
 
 verb size(abs n: Int) -> Int {
@@ -358,14 +358,14 @@ Arms are tried from the top. An arm after `_` could never run, so the compiler r
 A `Bool` has two values, so `true` and `false` cover everything and you do
 not need `_`:
 
-```actus
+```actus run
 verb main() {
     erg ready = true;
     erg code = case ready {
         true => 1,
         false => 0,
     };
-    print(int: code);
+    println(int: code);
 }
 ```
 
@@ -380,13 +380,13 @@ process exited with status 0
 
 If an arm is missing, the message names the value:
 
-```actus
+```actus fails=E1045
 verb main() {
     erg ready = true;
     erg code = case ready {
         true => 1,
     };
-    print(int: code);
+    println(int: code);
 }
 ```
 
@@ -401,7 +401,7 @@ actus check
 A `_` after both values can never match, so it is an error. The same is true
 for a `_` after arms that already name every variant of an enum:
 
-```actus
+```actus fails=E1046
 verb main() {
     erg ready = true;
     erg code = case ready {
@@ -409,7 +409,7 @@ verb main() {
         false => 0,
         _ => 2,
     };
-    print(int: code);
+    println(int: code);
 }
 ```
 
@@ -429,7 +429,7 @@ Numbers have too many values to list, so a `case` on a number always needs
 An arm can have a condition. Write `if` after the pattern. The arm is used
 only when the pattern matches and the condition is true:
 
-```actus
+```actus run
 enum Reading {
     Missing,
     Value(Int),
@@ -439,9 +439,9 @@ verb main() {
     erg high: Reading = Reading.Value(150);
     erg low: Reading = Reading.Value(5);
     erg none: Reading = Reading.Missing;
-    print(int: classify(reading: abs high));
-    print(int: classify(reading: abs low));
-    print(int: classify(reading: abs none));
+    println(int: classify(reading: abs high));
+    println(int: classify(reading: abs low));
+    println(int: classify(reading: abs none));
 }
 
 verb classify(abs reading: Reading) -> Int {
@@ -475,7 +475,7 @@ something and the whole `case` ends with a semicolon. The same program also
 shows that two values of a plain enum, one without data, can be compared with
 `==` and `!=`:
 
-```actus
+```actus run
 enum Light {
     Red,
     Green,
@@ -485,13 +485,13 @@ verb main() {
     erg now: Light = Light.Red;
     erg next: Light = Light.Green;
     if now == next {
-        print(string: "same");
+        println(string: "same");
     } else {
-        print(string: "different");
+        println(string: "different");
     }
     case now {
-        Light.Red => print(string: "stop"),
-        Light.Green => print(string: "go"),
+        Light.Red => println(string: "stop"),
+        Light.Green => println(string: "go"),
     };
 }
 ```

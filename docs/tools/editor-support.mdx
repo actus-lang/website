@@ -1,11 +1,12 @@
 ---
 title: Editor support
-description: What editor support Actus 0.2.1 has. The language server, how to start it, and how to connect it to an editor.
-order: 15
+description: What editor support Actus 0.3.0 has. The language server, what it knows about a project, how to start it, and how to connect it to an editor.
+order: 16
 ---
 
-This page says what exists in Actus 0.2.1 and what does not. Be aware that
-the support is small.
+This page says what exists in Actus 0.3.0 and what does not. The compiler
+itself is the language server, so what your editor shows is what the compiler
+knows.
 
 ## What exists
 
@@ -14,16 +15,18 @@ the support is small.
   part of the compiler, so it gives the same errors as `actus check`.
 - **A formatter** that the language server also offers, so your editor can
   format a file in the same way as `actus fmt`.
+- **Quick fixes.** The fixes that the compiler proposes for an error are
+  offered as code actions. See [Fixing and explaining errors](/tools/fixing-and-explaining-errors/).
 
 ## What does not exist
 
-- There is **no editor extension**. The 0.2.1 release has no extension for
-  VS Code or for any other editor.
+- The release has **no editor extension**. It does not include one for VS Code
+  or for any other editor.
 - There is **no Tree-sitter grammar** and no other syntax-colouring file in the
   release or in the compiler repository. Without help, an editor shows `.act`
   files as plain text.
 
-So a beginner connects an editor by hand, as shown below. We tried this with
+So you connect an editor by hand, as shown below. We tried this with
 Neovim 0.10. We have not tried other editors.
 
 ## Start the language server
@@ -55,14 +58,40 @@ When the editor says hello, the server lists what it can do:
 - find references and rename
 - the outline of a file, and a search for names in the project
 - formatting of a file or of a selection
-- code actions for formatting and for organizing imports
+- code actions: quick fixes, formatting and organizing imports
 - code lenses and call hierarchy
 - semantic tokens, which an editor can use for colours
+- the **ownership memory graph** and the **semantic model**, two requests that
+  an editor extension can use to show the state of each binding
 
 The semantic tokens name types, numbers, booleans, operators and the four
 ownership roles. They do not name keywords such as `verb` or `if`.
 
 Which of these you can use depends on your editor.
+
+### A project, not a single file
+
+The server checks a file as part of its project, in the same way as
+`actus check`. A file of a package gets the same errors, with the same codes
+and messages, as on the command line. An error is shown on the file that holds
+it, not on the file that you happened to open first. Unsaved changes in open
+files count: the server sees the text in the editor, not the text on disk.
+
+Go to definition follows a name through the project. It finds a verb in a
+sibling file of the same module without an import, and a verb of another module
+through its import, such as `geometry::area` in `src/main.act`, which takes you
+to the file where `area` is declared. Completion offers the names that are in
+scope at the cursor, and after `geometry::` only the public verbs of the module.
+
+### The ownership memory graph
+
+An editor can ask the server for the memory graph of a file. It lists the
+bindings of each verb and, for each one, what happened to it and in which
+order: moved by a `dat` argument, lent by an `ins` argument and given back,
+frozen by an `abs` view, released at the end of its scope. Every step names the
+call or the construct that caused it. This is the ownership state that
+[Ownership roles](/language/ownership-roles/) describes, as data that an
+extension can draw.
 
 ## Connect Neovim
 
@@ -107,7 +136,7 @@ The first line tells Neovim that files that end in `.act` have the file type
 
 Open a file with a mistake in it, such as this one:
 
-```actus
+```actus fails=E1027
 verb main() {
     erg count: Int = "three";
 }
@@ -124,11 +153,11 @@ It is the same message that `actus check` prints. Two more things you can try
 in Neovim, as commands:
 
 - `:lua vim.lsp.buf.hover()` with the cursor on a name shows what it is. On
-  `print` it shows the forms of `print` that you know from
+  `println` it shows the forms of `println` that you know from
   [Printing and input/output](/language/printing-and-io/).
 - `:lua vim.lsp.buf.format()` formats the file. A line such as
-  `print(string:    "x");` with no indent becomes
-  `    print(string: "x");`.
+  `println(string:    "x");` with no indent becomes
+  `    println(string: "x");`.
 
 ## Other editors
 
@@ -145,7 +174,10 @@ you save. See [Everyday commands](/tools/everyday-commands/#watch).
 
 - `actus lsp` is the language server. It talks over standard input and
   output.
-- 0.2.1 has no editor extension and no Tree-sitter grammar.
+- The release has no editor extension and no Tree-sitter grammar.
+- The server checks a file as part of its project, finds definitions across
+  files, offers the quick fixes of the compiler, and can give an extension the
+  ownership memory graph.
 - To use an editor you add the server by hand, with the command
   `actus lsp`, for files that end in `.act`.
 - `actus watch` is a good choice when your editor cannot run the server.

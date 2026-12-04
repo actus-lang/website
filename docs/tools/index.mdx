@@ -1,22 +1,28 @@
 ---
 title: Tools
 icon: wrench
-description: Projects and modules, tests, the everyday commands and editor support.
+description: Projects and modules, tests, the everyday commands, fixing errors, editor support and the compiler server for assistants.
 ---
 
 The language basics show you how to write programs. These pages show how to
 work on them: how a project is laid out, how to test it, and which commands
-to run while you work. Every example was run with Actus 0.2.1.
+to run while you work. Every example is checked with Actus 0.3.0.
 
 1. [Projects and modules](/tools/projects-and-modules/): what is in
-   `Actus.toml`, how to split code into modules, how to use the standard
-   library and other packages, and what `Actus.lock` is.
+   `Actus.toml`, how to split code into modules, how imports work, how to use
+   the standard library and other packages, and what `Actus.lock` is.
 2. [Testing](/tools/testing/): write tests with `meta test`, run them with
    `actus test`, and read the results.
 3. [Everyday commands](/tools/everyday-commands/): `check`, `build`, `run`,
    `fmt` and `watch`, and what `--strict` does.
-4. [Editor support](/tools/editor-support/): the language server, and what
-   0.2.1 does not have yet.
+4. [Fixing and explaining errors](/tools/fixing-and-explaining-errors/):
+   `actus explain` for the meaning of an error code, and `actus fix` for the
+   fixes that are safe.
+5. [Editor support](/tools/editor-support/): the language server, and how to
+   connect it to an editor.
+6. [Using Actus with AI assistants](/tools/using-actus-with-ai-assistants/):
+   `actus mcp`, a server that lets an assistant ask the compiler about your
+   project.
 
 You need a project to follow along. If you do not have one, make it as shown
 in [First program](/getting-started/first-program/).
