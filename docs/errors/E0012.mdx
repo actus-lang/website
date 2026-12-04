@@ -1,0 +1,31 @@
+---
+title: "E0012: unsupported limitless scope"
+description: "meta limitless takes one string, the scope of the exception."
+---
+
+`meta limitless` takes one string, the scope of the exception. ADR-0048 allows
+exactly two scopes: `"verb"` for the next verb and `"file"` for the whole
+file. Any other string is rejected, so a scope that the conformance tools do
+not understand is never accepted silently.
+
+## Example
+
+```actus fails=E0012
+meta limitless("module")
+verb main() {
+}
+```
+
+## Fix
+
+Use `"verb"` or `"file"`.
+
+```actus compiles
+meta limitless("verb")
+verb main() {
+}
+```
+
+---
+
+Run `actus explain E0012` in your terminal to read this entry offline. Browse [Lexer & parser](/errors/lexer-parser) or [all error codes](/errors/).

@@ -58,6 +58,17 @@ export default {
           ],
         },
         {
+          title: "Error codes",
+          icon: "triangle-exclamation-point",
+          href: "/errors",
+          items: [
+            { title: "Lexer & parser", href: "/errors/lexer-parser" },
+            { title: "Ownership & types", href: "/errors/ownership-types" },
+            { title: "Modules & rules", href: "/errors/modules-rules" },
+            { title: "Strict & toolchain", href: "/errors/strict-toolchain" },
+          ],
+        },
+        {
           title: "Tools",
           icon: "wrench",
           href: "/tools",

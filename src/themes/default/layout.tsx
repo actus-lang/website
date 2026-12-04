@@ -1,5 +1,6 @@
 // packages/docs/src/themes/default/layout.tsx
-import { createSignal, Show, splitProps, type ParentComponent } from "solid-js";
+import { createMemo, createSignal, Show, splitProps, type ParentComponent } from "solid-js";
+import { ERROR_CATEGORIES, ERROR_CODES } from "../../data/error-codes";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { SidebarInset } from "@/components/ui/sidebar";
 import { DocsNavbar } from "./navbar";
@@ -45,6 +46,48 @@ export const DocsLayout: ParentComponent<DocsLayoutProps> = (props) => {
   const searchProvider = () => resolveSearchProvider(local.config.search);
 
   const currentUrl = () => local.currentPage?.url;
+
+  const errorCodeNav = createMemo(() => {
+    const url = currentUrl();
+    if (!url) return undefined;
+    const match = url.match(/^\/errors\/(E\d{4})\/?$/);
+    if (!match) return undefined;
+
+    const code = match[1];
+    const index = ERROR_CODES.findIndex((entry) => entry.code === code);
+    if (index === -1) return undefined;
+
+    const current = ERROR_CODES[index];
+    const category = ERROR_CATEGORIES.find((cat) => cat.id === current.category);
+    const prevEntry = index > 0 ? ERROR_CODES[index - 1] : undefined;
+    const nextEntry = index < ERROR_CODES.length - 1 ? ERROR_CODES[index + 1] : undefined;
+
+    const prev = prevEntry
+      ? { title: `${prevEntry.code}: ${prevEntry.title}`, href: `/errors/${prevEntry.code}` }
+      : category
+        ? { title: category.label, href: `/errors/${category.id}` }
+        : { title: "Error codes", href: "/errors" };
+
+    const next = nextEntry
+      ? { title: `${nextEntry.code}: ${nextEntry.title}`, href: `/errors/${nextEntry.code}` }
+      : undefined;
+
+    return { category, prev, next };
+  });
+
+  const resolvedPrev = () => local.prev ?? errorCodeNav()?.prev;
+  const resolvedNext = () => local.next ?? errorCodeNav()?.next;
+  const resolvedBreadcrumbs = createMemo(() => {
+    const crumbs = local.breadcrumbs;
+    const nav = errorCodeNav();
+    if (!crumbs || !nav?.category || crumbs.length < 2) return crumbs;
+    if (crumbs.some((item) => item.href === `/errors/${nav.category!.id}`)) return crumbs;
+    return [
+      ...crumbs.slice(0, -1),
+      { title: nav.category.label, href: `/errors/${nav.category.id}` },
+      crumbs[crumbs.length - 1],
+    ];
+  });
   const landingPage = () => isLandingPage(local.currentPage, local.config);
   const showLandingSidebar = () => shouldShowLandingSidebar(local.config);
   const showNavbar = () => shouldShowNavbar(local.config);
@@ -85,11 +128,11 @@ export const DocsLayout: ParentComponent<DocsLayoutProps> = (props) => {
   const content = () => (
     <SidebarInset class={cn("min-w-0", local.class)} {...rest}>
       <DocsPageBody
-        breadcrumbs={local.breadcrumbs}
+        breadcrumbs={resolvedBreadcrumbs()}
         currentPage={local.currentPage}
         toc={local.toc}
-        prev={local.prev}
-        next={local.next}
+        prev={resolvedPrev()}
+        next={resolvedNext()}
         showToc={showToc()}
         sidebarPromo={sidebarPromo()}
         pageActions={

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "bunx @nikala-ui/folio dev",
     "build": "bunx @nikala-ui/folio build",
-    "preview": "bunx @nikala-ui/folio preview"
+    "preview": "bunx @nikala-ui/folio preview",
+    "sync:errors": "bun run scripts/sync-errors.ts"
   },
   "dependencies": {
     "@kobalte/core": "latest",
