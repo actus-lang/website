@@ -402,6 +402,37 @@ pre.nikala-code-block code {
   box-shadow: inset 3px 0 0 var(--actus-accent-ink);
 }
 
+/* Landing: a call line that reads as a sentence, and a line the compiler rejects */
+.actus-code-line[data-call] {
+  cursor: pointer;
+}
+
+.actus-code-line[data-call]:hover,
+.actus-code-line[data-call="active"] {
+  background-color: color-mix(in srgb, var(--actus-accent-ink) 12%, transparent);
+  box-shadow: inset 3px 0 0 var(--actus-accent-ink);
+}
+
+.actus-code-line[data-call]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.actus-code-line[data-error="true"] {
+  background-color: color-mix(in srgb, var(--destructive) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--destructive);
+}
+
+.actus-code-line[data-numbered="true"]::before {
+  content: attr(data-line);
+  display: inline-block;
+  width: 2ch;
+  margin-right: 1.5ch;
+  text-align: right;
+  color: var(--muted-foreground);
+  user-select: none;
+}
+
 /* Ownership panel replica (src/components/ownership-panel/) */
 .ops-role-erg { --ops-c: var(--actus-role-erg); }
 .ops-role-abs { --ops-c: var(--actus-role-abs); }

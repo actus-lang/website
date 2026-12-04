@@ -2,10 +2,11 @@
 """Check every Actus example in the documentation with the real compiler.
 
 Usage:
-    python3 scripts/check_examples.py [--actus PATH] [--docs DIR] [--jobs N] [FILE ...]
+    python3 scripts/check_examples.py [--actus PATH] [--docs DIR] [--landing FILE] [--jobs N] [FILE ...]
 
     --actus PATH   the compiler to use (default: `actus` on PATH)
     --docs DIR     the documentation folder (default: docs, next to this script's repository root)
+    --landing FILE the data file of the landing page (default: src/data/landing-examples.json)
     --jobs N       how many examples to check at the same time (default: 4)
     FILE ...       check only these .mdx files instead of every file under docs/
 
@@ -69,6 +70,14 @@ A group with a `fails=E####` block must make `actus check` (or `build`, `test`,
 files; a group with a `compiles` block must pass. Each group counts as one
 example in the summary.
 
+The landing page keeps its programs in one data file, src/data/landing-examples.json:
+a list of entries with `id`, `source`, `kind` (`run`, `compiles` or `fails=E####`)
+and `expected`. Every entry is checked like the fence of the same kind and is
+counted in the same summary. For `run`, `expected` is everything that
+`actus run` prints; for `fails=E####`, it is the diagnostic, with the project
+folder written as `<root>/`; for `compiles` it is empty. The file is read when
+no FILE is given.
+
 Each example gets a fresh temporary project: an Actus.toml like the one that
 `actus new` writes, an Actus.lock made by `actus lock`, and the example as
 src/main.act. Only the Python 3
@@ -78,6 +87,7 @@ standard library is used. The exit status is 0 when every example passes and
 
 import argparse
 import concurrent.futures
+import json
 import pathlib
 import re
 import shlex
@@ -328,17 +338,43 @@ def collect(files):
     return jobs, failures, fragments, catalog
 
 
+def collect_landing(path):
+    """Return (jobs, failures) for the entries of the landing data file."""
+    jobs, failures = [], []
+    if not path.exists():
+        return jobs, [((str(path), 1), "classify", "the landing data file does not exist")]
+    for number, entry in enumerate(json.loads(path.read_text(encoding="utf-8")), 1):
+        where = (str(path), number)
+        kind, code = entry.get("kind", ""), None
+        if kind.startswith("fails="):
+            kind, code = "fails", kind[len("fails="):]
+        if kind not in ("run", "compiles", "fails") or (kind == "fails" and not re.fullmatch(r"E\d{4}", code)):
+            failures.append((where, "classify", f"entry `{entry.get('id')}` has a bad kind"))
+        elif not entry.get("source") or (kind != "compiles" and not entry.get("expected")):
+            failures.append((where, "classify", f"entry `{entry.get('id')}` needs source and expected"))
+        else:
+            expected = entry["expected"] if kind != "compiles" else None
+            jobs.append((where, {"src/main.act": entry["source"] + "\n"}, kind, code, expected, None))
+    return jobs, failures
+
+
 def main():
     root = pathlib.Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description="Check the Actus examples in the documentation.")
     parser.add_argument("--actus", default="actus", help="compiler to use (default: actus on PATH)")
     parser.add_argument("--docs", default=str(root / "docs"), help="documentation folder")
+    parser.add_argument("--landing", default=str(root / "src" / "data" / "landing-examples.json"),
+                        help="data file with the landing page programs")
     parser.add_argument("--jobs", type=int, default=4, help="examples checked at the same time")
     parser.add_argument("files", nargs="*", help="check only these .mdx files")
     options = parser.parse_args()
 
     files = [pathlib.Path(f) for f in options.files] or sorted(pathlib.Path(options.docs).rglob("*.mdx"))
     jobs, failures, fragments, catalog = collect(files)
+    if not options.files:
+        landing_jobs, landing_failures = collect_landing(pathlib.Path(options.landing))
+        jobs += landing_jobs
+        failures += landing_failures
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, options.jobs)) as pool:
         futures = [(job, pool.submit(check_one, options.actus, job[1], job[2], job[3], job[4], job[5])) for job in jobs]

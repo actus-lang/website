@@ -9,27 +9,15 @@ import { createClipboard } from "@/hooks/create-clipboard";
 import { tokenizeActus } from "@/lib/actus-grammar";
 import { splitTokensByLine } from "@/lib/actus-token-lines";
 import { OwnershipPanelDemo } from "@/components/ownership-panel/ownership-panel-demo";
+import { landingExample } from "../src/data/landing-examples";
+import { CallSentenceBar, createCallSentences } from "@/components/landing/call-sentence";
+import { NameOrigin } from "@/components/landing/name-origin";
+import { BrokenFixed } from "@/components/landing/broken-fixed";
+import { OverflowSection } from "@/components/landing/overflow-section";
+import { TargetsAndTools } from "@/components/landing/targets-and-tools";
+import { TraceabilitySection } from "@/components/landing/traceability-section";
 
-export const HERO_CODE = `"""record borrows the buffer exclusively for the call; main keeps owning it."""
-verb record(ins log: Buffer, abs reading: u8) -> Int {
-    append(log, reading as Int);
-    return 0;
-}
-
-"""archive takes ownership; the buffer is freed when the call ends."""
-verb archive(dat log: Buffer) -> Int {
-    return 0;
-}
-
-verb main() -> Int {
-    erg log: Buffer = Buffer[16];
-    record(log: ins log, reading: abs 200u8);
-    record(log: ins log, reading: abs 100u8);
-    erg peak: u8 = 200u8 +| 100u8;
-    erg hash: u32 = 2166136261u32 *% 16777619u32;
-    archive(log: dat log);
-    return peak as Int;
-}`;
+export const HERO_CODE = landingExample("hero").source;
 
 export const HERO_TOKENS = tokenizeActus(HERO_CODE);
 export const HERO_LINES = splitTokensByLine(HERO_TOKENS);
@@ -79,6 +67,7 @@ export function ActusLanding() {
   const [activeTab, setActiveTab] = createSignal("unix");
   const [activeRole, setActiveRole] = createSignal(null);
   const [highlightLine, setHighlightLine] = createSignal(null);
+  const calls = createCallSentences(HERO_SOURCE_LINES);
   const clipboard = createClipboard({ timeout: 2000 });
 
   const currentTab = () =>
@@ -243,6 +232,8 @@ export function ActusLanding() {
                   <span
                     class="actus-code-line"
                     data-highlighted={highlightLine() === lineIndex() ? "true" : "false"}
+                    data-call={calls.isCall(lineIndex()) ? (calls.isActive(lineIndex()) ? "active" : "idle") : undefined}
+                    {...calls.lineProps(lineIndex())}
                   >
                   <For each={line}>
                     {(tok) => {
@@ -285,6 +276,7 @@ export function ActusLanding() {
                 </code>
               </pre>
             </div>
+            <CallSentenceBar sentence={calls.sentence()} />
           </div>
         </div>
       </section>
@@ -349,6 +341,7 @@ export function ActusLanding() {
             }}
           </For>
         </div>
+        <NameOrigin />
       </section>
 
       {/* 3. Ownership panel */}
@@ -385,7 +378,13 @@ export function ActusLanding() {
         />
       </section>
 
-      {/* 4. Footer */}
+      {/* 4. Errors, overflow, targets and tools, traceability */}
+      <BrokenFixed />
+      <OverflowSection />
+      <TargetsAndTools />
+      <TraceabilitySection />
+
+      {/* 5. Footer */}
       <footer class="flex w-full flex-col justify-between gap-4 border-t border-border pt-8 text-[15px] leading-[1.6] text-muted-foreground sm:flex-row sm:items-center">
         <div class="font-mono text-[14px] text-foreground">
           Actus v0.3.0 · Alpha · Built with{" "}
