@@ -7,6 +7,8 @@ order: 1
 import { createSignal, For } from "solid-js";
 import { createClipboard } from "@/hooks/create-clipboard";
 import { tokenizeActus } from "@/lib/actus-grammar";
+import { splitTokensByLine } from "@/lib/actus-token-lines";
+import { OwnershipPanelDemo } from "@/components/ownership-panel/ownership-panel-demo";
 
 export const HERO_CODE = `"""record borrows the buffer exclusively for the call; main keeps owning it."""
 verb record(ins log: Buffer, abs reading: u8) -> Int {
@@ -30,6 +32,8 @@ verb main() -> Int {
 }`;
 
 export const HERO_TOKENS = tokenizeActus(HERO_CODE);
+export const HERO_LINES = splitTokensByLine(HERO_TOKENS);
+export const HERO_SOURCE_LINES = HERO_CODE.split("\n");
 
 export const INSTALL_TABS = [
   {
@@ -74,6 +78,7 @@ export const FOUR_ROLES = [
 export function ActusLanding() {
   const [activeTab, setActiveTab] = createSignal("unix");
   const [activeRole, setActiveRole] = createSignal(null);
+  const [highlightLine, setHighlightLine] = createSignal(null);
   const clipboard = createClipboard({ timeout: 2000 });
 
   const currentTab = () =>
@@ -90,7 +95,7 @@ export function ActusLanding() {
   };
 
   return (
-    <div class="w-full max-w-none space-y-16 lg:space-y-28">
+    <div class="mx-auto w-full max-w-7xl space-y-16 lg:space-y-28">
       {/* 1. Hero */}
       <section
         id="hero"
@@ -233,7 +238,13 @@ export function ActusLanding() {
             <div class="flex-1 overflow-x-auto p-4 sm:p-5 flex items-center">
               <pre class="m-0 w-full font-mono text-[14px] leading-[1.6] text-foreground">
                 <code>
-                  <For each={HERO_TOKENS}>
+                  <For each={HERO_LINES}>
+                    {(line, lineIndex) => (
+                  <span
+                    class="actus-code-line"
+                    data-highlighted={highlightLine() === lineIndex() ? "true" : "false"}
+                  >
+                  <For each={line}>
                     {(tok) => {
                       if (tok.kind === "role" && tok.role) {
                         return (
@@ -267,6 +278,9 @@ export function ActusLanding() {
                       }
                       return <>{tok.value}</>;
                     }}
+                  </For>
+                  </span>
+                    )}
                   </For>
                 </code>
               </pre>
@@ -337,7 +351,41 @@ export function ActusLanding() {
         </div>
       </section>
 
-      {/* 3. Footer */}
+      {/* 3. Ownership panel */}
+      <section
+        id="ownership-panel"
+        aria-labelledby="ownership-panel-heading"
+        class="w-full space-y-6 border-t border-border pt-12 lg:pt-16"
+      >
+        <div class="space-y-2">
+          <h2
+            id="ownership-panel-heading"
+            class="max-w-[28ch] text-[24px] font-bold leading-[1.2] tracking-[-0.015em] text-foreground sm:text-[28px]"
+          >
+            The ownership panel
+          </h2>
+          <p class="max-w-[72ch] text-[17px] leading-[1.6] text-muted-foreground">
+            The VS Code extension shows, for each verb, every participant with
+            its role and state, the views and loans, and the cleanup. This is
+            its view of{" "}
+            <code class="font-mono text-[14px] text-foreground">main.act</code>{" "}
+            above, as the compiler reports it. Click a row to mark its line in
+            the code.{" "}
+            <a
+              href="/vscode/ownership-panel/"
+              class="actus-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[4px]"
+            >
+              Read how the panel works
+            </a>
+          </p>
+        </div>
+        <OwnershipPanelDemo
+          sourceLines={HERO_SOURCE_LINES}
+          onHighlightLine={setHighlightLine}
+        />
+      </section>
+
+      {/* 4. Footer */}
       <footer class="flex w-full flex-col justify-between gap-4 border-t border-border pt-8 text-[15px] leading-[1.6] text-muted-foreground sm:flex-row sm:items-center">
         <div class="font-mono text-[14px] text-foreground">
           Actus v0.3.0 · Alpha · Built with{" "}
