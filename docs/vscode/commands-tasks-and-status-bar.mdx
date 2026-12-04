@@ -79,7 +79,7 @@ difference.
 | Actus: Quick Actions                | Opens the [menu of the status bar](#quick-actions).             |
 | Actus: Install / Update Toolchain   | Installs the compiler. See [Overview and installation](/vscode/overview-and-installation/#install-or-update-by-hand). |
 | Actus: Check Toolchain Version      | Compares your compiler with the newest release.                 |
-| Actus: Execute Command              | Runs one of the commands of the table above. It takes the name of the command, such as `check`, as an argument, so it is for other extensions and for key bindings, not for the palette. |
+| Actus: Execute Command              | Runs one of the commands of the table above. It is hidden from the Command Palette. It takes the name of the command, such as `check`, as an argument, so it is for other extensions and for key bindings. Called without a valid name, it shows a list to pick from. |
 
 **Actus: Explain Diagnostic** takes the code from the diagnostic at the line of
 the cursor. If there is none, it asks you for a code such as `E1140`. It runs
@@ -152,8 +152,10 @@ properties:
 | `format`  | `human` or `json`     | Adds `--format human` or `--format json`.          |
 | `args`    | list of strings       | More arguments, added at the end. Empty strings are left out. |
 
-The arguments come in this order: the command, `--strict`, `--format`, then the
-`args`. This file has a strict check as the default build task and a task that
+For `build`, `run` and `test` the extension adds `--profile <profile>` from
+[`actus.profile`](/vscode/settings-reference/#actusprofile), unless `args`
+already has `--release` or `--profile`. The arguments come in this order: the
+command, `--strict`, `--format`, `--profile`, then the `args`. This file has a strict check as the default build task and a task that
 checks the formatting:
 
 ```json
@@ -198,9 +200,9 @@ the tasks that the extension provides; in your own `tasks.json` you name it, as
 above.
 
 The compiler prints the line in this form for `check`, `build` and `run`.
-`actus test` puts `error: ` in front of the line, so the matcher takes
-`error: ./tests/private.act` as the name of the file and cannot open it. The
-text is still in the terminal.
+`actus test` puts `error: ` in front of the line and a `./` before the path,
+as in `error: ./tests/private.act: error[...]`. The matcher accepts both
+forms and takes `tests/private.act` as the file.
 
 ## The status bar
 
@@ -282,7 +284,7 @@ the Model Context Protocol. What the server offers is in
 
 The extension contains a JSON Schema for the manifest,
 `schemas/actus-manifest.schema.json`, and registers it for files named
-`Actus.toml` in the `jsonValidation` of its manifest. The schema says:
+`Actus.toml` in the `tomlValidation` of its manifest. The schema says:
 
 - `[package]` is required, with `name` (a letter first, then letters, digits,
   `-` and `_`) and `version` (such as `0.1.0`). It also knows `edition`,
@@ -293,10 +295,10 @@ The extension contains a JSON Schema for the manifest,
   table with `version` or `path`.
 - `[features]` maps a name to a list of strings.
 
-VS Code applies a registered schema to JSON files. The extension does not check
-TOML itself, so whether you see these checks in a `.toml` file depends on the
-TOML extension that you use. The compiler is the final judge: `actus check`
-reads `Actus.toml`.
+VS Code does not read this registration. The **Even Better TOML** extension
+does, and it checks `Actus.toml` with the schema. Without that extension you
+see no checks. The Actus extension does not check TOML itself. The compiler is
+the final judge: `actus check` reads `Actus.toml`.
 
 ## Snippets
 
@@ -305,28 +307,20 @@ inserts a template with places to fill in.
 
 | Prefix    | Name                    | Inserts                                                         |
 | --------- | ----------------------- | --------------------------------------------------------------- |
-| `verb`    | Verb Declaration        | A `"""` block and `verb action(erg item: Type) -> Unit { }`.    |
-| `test`    | Meta Test Verb          | A `"""` block, `meta test` and `verb test_behavior() -> Unit`.  |
-| `struct`  | Struct Declaration      | A `"""` block and a struct with one field `field: Int`.         |
-| `enum`    | Enum Declaration        | A `"""` block and an enum with `VariantA` and `VariantB(Int)`.  |
-| `pack`    | Pack Register Declaration | A `"""` block and a `pack` with `layout`, and `fields`.       |
-| `case`    | Case Expression         | `case value { Pattern => result, _ => fallback, }`.             |
-| `caseres` | Case Result             | A `case` with the arms `Result.Ok(value)` and `Result.Err(err)`. |
-| `caseopt` | Case Option             | A `case` with the arms `Option.Some(value)` and `Option.None`.   |
+| `verb`    | Verb Declaration        | A `"""` block and `verb action(erg item: Int) { }`.             |
+| `test`    | Meta Test Verb          | A `"""` block, `meta test` and `verb test_behavior() -> Int { return 0; }`. |
+| `struct`  | Struct Declaration      | A `"""` block and a struct with one field `field: Int,`.        |
+| `enum`    | Enum Declaration        | A `"""` block and an enum with `VariantA` and `VariantB { value: Int }`. |
+| `pack`    | Pack Register Declaration | A `"""` block and a `pack` with `erg storage: u32;`, a `layout` of `little` or `big`, and a `fields` block with `erg flag: u1 at 0;` and `abs _reserved: u31 at 1 = 0;`. |
+| `case`    | Case Expression         | `case abs value { Sample.Pattern => result, _ => fallback, }`.  |
+| `caseres` | Case Result             | `case dat result` with the arms `Result.Ok(value) => value` and `Result.Err(_) => fallback`. |
+| `caseopt` | Case Option             | `case dat option` with the arms `Option.Some(value) => value` and `Option.None => fallback`. |
 | `doc`     | Documentation Block     | An empty `"""` block.                                           |
 
-The templates are a start, not code that always compiles. In Actus 0.3.0:
-
-- `verb` and `test` end the signature with `-> Unit`. There is no type called
-  `Unit`, and the compiler reports `E1023`. Delete `-> Unit` from a verb that
-  returns nothing. A test returns an `Int`: `-> Int`, as in
-  [Testing](/tools/testing/).
-- `pack` writes the `layout` line first and gives the fields no role. A pack
-  starts with its storage, for example `erg storage: u32;`, and every field has
-  a role. Edit the template after you insert it.
-- The last arm of `caseres` and `caseopt` is `return Result.Err(err)` or
-  `return`. An arm of a `case` does not take a `return` in 0.3.0, and the
-  compiler reports `E0003`. Replace it with a value.
+Each arm of the `case` snippets is a value, with the role written on the value
+that is matched. No arm has a `return`. The `test` snippet returns `0`, which
+means the test passes, as in [Testing](/tools/testing/). Replace the sample
+names and types with your own.
 
 ## What you learned
 

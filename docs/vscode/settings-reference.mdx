@@ -4,7 +4,7 @@ description: Every actus.* setting of the VS Code extension with its type, defau
 order: 22
 ---
 
-The extension has seven settings. Open them with **File → Preferences →
+The extension has six settings. Open them with **File → Preferences →
 Settings** and search for `actus`, or write them in `settings.json`. The extension
 reads them for the workspace folder of the active editor, or for the first
 folder when no editor is open. When any `actus.*` setting changes, the language
@@ -15,7 +15,6 @@ server restarts.
 | [`actus.lsp.path`](#actuslsppath)                                        | string  | `"actus"`  |
 | [`actus.target`](#actustarget)                                           | string  | `"host"`   |
 | [`actus.profile`](#actusprofile)                                         | `debug` or `release` | `"debug"` |
-| [`actus.features`](#actusfeatures)                                       | list of strings | `[]` |
 | [`actus.toolchain.autoDownload`](#actustoolchainautodownload)            | `auto`, `prompt` or `off` | `"auto"` |
 | [`actus.toolchain.version`](#actustoolchainversion)                      | string  | `"latest"` |
 | [`actus.toolchain.addToTerminalPath`](#actustoolchainaddtoterminalpath)  | boolean | `true`     |
@@ -27,7 +26,6 @@ A `settings.json` with every setting at its default:
   "actus.lsp.path": "actus",
   "actus.target": "host",
   "actus.profile": "debug",
-  "actus.features": [],
   "actus.toolchain.autoDownload": "auto",
   "actus.toolchain.version": "latest",
   "actus.toolchain.addToTerminalPath": true
@@ -66,18 +64,21 @@ extension do not pass a target to `actus`: they use the one in `Actus.toml`.
 ## `actus.profile`
 
 The build profile, `debug` or `release`. The extension shows it in the status
-bar and sends it to the language server when it starts, as the profile for the
-compiler-backed features. Actus 0.3.0 does not read it, so it does not change
-what the server answers. The commands, tasks and tests do not pass it to
-`actus` either: they use the profile in `Actus.toml`. To build with another
-profile, run the command yourself or write `args` in a task, as shown in
-[Commands, tasks and the status bar](/vscode/commands-tasks-and-status-bar/#tasks).
+bar and sends it to the language server when it starts. Actus 0.3.0 does not
+read it there, so it does not change what the server answers.
 
-## `actus.features`
+The extension passes it to `actus` as `--profile <profile>` in these places:
 
-A list of feature names. The extension sends it to the
-language server when it starts, as the features for the compiler-backed
-features. Actus 0.3.0 does not read it.
+- the commands **Actus: Build**, **Actus: Run** and **Actus: Test**, and the
+  buttons of the Actus Commands view for them;
+- the tasks `actus: build`, `actus: run` and `actus: test`, and your own tasks
+  with the command `build`, `run` or `test`;
+- the runs of the Test Explorer.
+
+It does not pass it to `check`, `fix`, `fmt` or the other commands. A task that
+already has `--release` or `--profile` in its `args` keeps its own and gets no
+second flag. Quick Actions has an item that switches the profile and writes
+this setting.
 
 ## `actus.toolchain.autoDownload`
 

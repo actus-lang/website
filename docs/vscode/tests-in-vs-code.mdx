@@ -70,15 +70,21 @@ verb nothing_left_when_all_sold() -> Int {
 ## How tests are found
 
 Open the **Testing** view in the Activity Bar. The extension has added a
-controller called **Actus Tests**. It lists one entry for each file that has
-tests, named with the path of the file inside the workspace folder, and under
-it one entry for each test. For the project above:
+controller called **Actus Tests**. It groups the tests by project: the project
+of a test file is the nearest folder above it that holds an `Actus.toml`. Under
+each project there is one entry for each file that has tests, named with the
+path of the file inside the project, and under it one entry for each test. The
+project entry is named after its folder, or after its path inside the
+workspace folder when the project is not the workspace folder itself, so a
+workspace with several projects shows each one apart. For the project above,
+opened as the workspace folder `stock`:
 
 ```text
 Actus Tests
-└── src/stock/tests/count.act
-    ├── remaining_after_a_sale
-    └── nothing_left_when_all_sold
+└── stock
+    └── src/stock/tests/count.act
+        ├── remaining_after_a_sale
+        └── nothing_left_when_all_sold
 ```
 
 The extension finds a test by reading the text of the `.act` files. It does not
@@ -110,14 +116,18 @@ is no debug profile.
 - The play button next to a **file** runs all the tests of that file.
 - **Run All Tests** at the top runs every test, one file after another.
 
-The extension starts one `actus test` for each file, in the workspace folder
-of the file, and gives it the path of the file relative to that folder. When
+The extension starts `actus test` in the project folder of the test, the folder
+that holds its `Actus.toml`, and gives it the path of the file relative to that
+folder, so a test of a project nested inside the workspace runs in its own
+project. Tests of different projects run in separate commands. When
 exactly one test of a file is selected, it adds the name of the test and
 `--exact`. In the Test Results view, the first line of a run is the command, so
-you can see it. For a single test it is:
+you can see it. It ends with `--profile` and the value of
+[`actus.profile`](/vscode/settings-reference/#actusprofile), `debug` by
+default. For a single test it is:
 
 ```bash
-actus test --file src/stock/tests/count.act remaining_after_a_sale --exact
+actus test --file src/stock/tests/count.act remaining_after_a_sale --exact --profile debug
 ```
 
 ```text
@@ -142,7 +152,7 @@ The extension reads the lines that `actus test` prints for each test:
 test stock::remaining_after_a_sale ... ok (10 ms, exit code 0)
 ```
 
-It takes the name after the last `::`, the word `ok` or `FAILED`, and the time
+It takes the module path before the last `::`, the verb name after it, the word `ok` or `FAILED`, and the time
 in milliseconds. The time shows next to the test. The Test Results view has the
 whole output, with `ok` in green and `FAILED` in red, and with `test result: ok.`
 or `test result: FAILED.` coloured in the same way.
@@ -179,7 +189,7 @@ verb remaining_is_wrong_on_purpose() -> Int {
 Running the file, from its play button, gives this:
 
 ```bash
-actus test --file src/stock/tests/count.act
+actus test --file src/stock/tests/count.act --profile debug
 ```
 
 ```text
@@ -201,12 +211,17 @@ Some outcomes have no line for a test:
 - If the tests do not build, `actus test` prints an error and no test line.
   Every selected test fails, and its message is the text that `actus test`
   printed.
-- If `actus test` exits with status 0 and a selected test has no line, the test
-  counts as passed.
+- If a selected test has no `ok` line of its own, it is never counted as
+  passed. When `actus test` ran no test at all (`running 0 tests`) or printed
+  no line for the test, the test is marked as errored, and the message names
+  the command, the folder it ran in and the lines that `actus test` printed.
 
-The extension matches a result to a test by the name of the verb alone, not by
-the name of the module. Two tests with the same name in two modules of one
-file are not told apart. Give tests of one file different names.
+The extension matches a result to a test by the name of the verb and the path
+of the module. It works out the module path from the path of the file, so
+`src/stock/tests/count.act` is the module `stock` and `tests/count.act` is the
+module `tests`. Two tests with the same verb name in two modules are told
+apart. If the module path does not fit any result, the extension takes the
+result only when exactly one result has that verb name.
 
 A workspace that is not trusted runs nothing. The Test Results view says
 `Actus tests require a trusted workspace.`
@@ -222,10 +237,12 @@ when there is an error. See
 ## What you learned
 
 - The Testing view lists every `meta test` verb of the workspace, found from the
-  text of the files.
-- A test, a file or **Run All Tests** runs `actus test --file <path>`, with the
-  name of the test and `--exact` when exactly one test of the file is chosen.
+  text of the files, grouped by the project (the nearest `Actus.toml`).
+- A test, a file or **Run All Tests** runs `actus test --file <path>` in the
+  project folder, with the name of the test and `--exact` when exactly one test
+  of the file is chosen, and `--profile <profile>`.
 - The result of each test comes from its line `test module::name ... ok` or
-  `FAILED` in the output.
+  `FAILED` in the output; a test with no line of its own is errored, never
+  passed.
 
 Next: [Commands, tasks and the status bar](/vscode/commands-tasks-and-status-bar/).
