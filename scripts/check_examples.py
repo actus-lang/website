@@ -60,6 +60,15 @@ For example, ```actus part project=geometry file=src/geometry/geometry.act
 adds the facade of a module, and a later ```actus run project=geometry block
 (src/main.act) builds and runs the whole project.
 
+The error-code pages docs/errors/E####.mdx are the exception. They follow the
+catalog grammar of the Actus repository (scripts/catalog_examples.py): the
+fences of their `## Example` and `## Fix` sections are grouped into projects,
+as the compiler's own catalog test does, and every group is checked as a whole.
+A group with a `fails=E####` block must make `actus check` (or `build`, `test`,
+`--strict`, as the marker says) report that code first, inside the group's
+files; a group with a `compiles` block must pass. Each group counts as one
+example in the summary.
+
 Each example gets a fresh temporary project: an Actus.toml like the one that
 `actus new` writes, an Actus.lock made by `actus lock`, and the example as
 src/main.act. Only the Python 3
@@ -75,6 +84,9 @@ import shlex
 import subprocess
 import sys
 import tempfile
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import catalog_examples  # noqa: E402
 
 MANIFEST = """[package]
 name = "example"
@@ -281,9 +293,15 @@ def first_lines(text, count=6):
 
 
 def collect(files):
-    """Return (jobs, failures, fragments, counts) for the given files."""
-    jobs, failures, fragments = [], [], []
+    """Return (jobs, failures, fragments, catalog groups) for the given files."""
+    jobs, failures, fragments, catalog = [], [], [], []
     for path in files:
+        if catalog_examples.is_catalog_page(path):
+            page_groups, problem = catalog_examples.read_page(path)
+            if problem:
+                failures.append(((str(path), 1), "classify", problem))
+            catalog.extend(page_groups)
+            continue
         fences = read_fences(path)
         for index, fence in enumerate(fences):
             if fence.language != "actus":
@@ -307,7 +325,7 @@ def collect(files):
                 if kind == "test":
                     test_args, expected = expected_test_command(fences, index)
                 jobs.append((where, project_files(fences, index), kind, code, expected, test_args))
-    return jobs, failures, fragments
+    return jobs, failures, fragments, catalog
 
 
 def main():
@@ -320,7 +338,7 @@ def main():
     options = parser.parse_args()
 
     files = [pathlib.Path(f) for f in options.files] or sorted(pathlib.Path(options.docs).rglob("*.mdx"))
-    jobs, failures, fragments = collect(files)
+    jobs, failures, fragments, catalog = collect(files)
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, options.jobs)) as pool:
         futures = [(job, pool.submit(check_one, options.actus, job[1], job[2], job[3], job[4], job[5])) for job in jobs]
@@ -328,10 +346,14 @@ def main():
             problem = future.result()
             if problem:
                 failures.append((job[0], job[2], problem))
+        for group, future in [(g, pool.submit(catalog_examples.check_group, options.actus, g)) for g in catalog]:
+            problem = future.result()
+            if problem:
+                failures.append(((str(group.page), group.line), group.kind, problem))
 
     for where, kind, problem in sorted(failures):
         print(f"{where[0]}:{where[1]}: {kind}: {problem}")
-    passed = len(jobs) - len([f for f in failures if f[1] != "classify"])
+    passed = len(jobs) + len(catalog) - len([f for f in failures if f[1] != "classify"])
     print(f"{passed} passed, {len(failures)} failed, {len(fragments)} fragments (not checked), "
           f"{len(files)} files")
     for where in sorted(fragments):
