@@ -4,6 +4,8 @@ description: The Actus Ownership panel in VS Code, read on one real program. For
 order: 19
 ---
 
+import { Screenshot } from "@/components/screenshot";
+
 An Actus program says, at every call, who takes part and how: `erg` is the
 owner that acts, `abs` only looks, `ins` is lent for the call and comes back,
 `dat` is handed over for good. The compiler follows each participant through
@@ -22,6 +24,14 @@ Problems. For each verb of the open file it lists:
 The panel shows facts of the compiler and nothing else. It never works out
 ownership from the text of the file. If the compiler cannot say, the panel says
 so, as described in [When the file does not check](#when-the-file-does-not-check).
+
+<Screenshot src="/screenshots/ownership-panel.png" alt="The Actus Ownership panel under the editor. The verb wire_parser_finish of the standard library has ten events: the ins loans of parser and payload_output, the erg binding decoded and its move into the case." />
+
+The picture shows the panel on `wire_parser_finish` of the standard library.
+The cursor is on line 189, so the rows of `decoded` have a green background and
+the other rows are dim. The bracket
+on the left joins `payload_output` with its loan to `wire_frame_decode` and its
+return. Each row ends with the state and the line.
 
 ## Open the panel
 

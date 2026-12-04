@@ -4,6 +4,8 @@ description: Every command of the Actus extension, the Actus Commands view, the 
 order: 21
 ---
 
+import { Screenshot } from "@/components/screenshot";
+
 This page lists what the extension adds to the Command Palette, the Activity
 Bar, the task system and the status bar. The extension has no keyboard
 shortcuts and no context menus of its own.
@@ -93,6 +95,8 @@ from the quick fix **Explain Actus E1140** on any diagnostic that has a code. Se
 The Actus icon in the Activity Bar opens a container with two views. **Actus
 Commands** is a grid of buttons, two in a row, for the commands that run the
 compiler. Each button has an icon, a name and a short line:
+
+<Screenshot src="/screenshots/commands-view.png" alt="The Actus Commands view: a grid of buttons from Init and Check to Publish and Version, each with a short line under its name." />
 
 | Button      | Line                              | Command               |
 | ----------- | --------------------------------- | --------------------- |
@@ -227,6 +231,8 @@ The profile and the target come from the settings
 
 A click on the item, or the command **Actus: Quick Actions**, opens a menu with
 six entries:
+
+<Screenshot src="/screenshots/quick-actions.png" alt="The Actus Quick Actions menu with its six entries, from Switch Build Profile to Restart Actus Language Server." />
 
 | Entry                               | Line under it                    | What it does                                           |
 | ----------------------------------- | -------------------------------- | ------------------------------------------------------ |
