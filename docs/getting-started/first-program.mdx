@@ -38,11 +38,12 @@ cd hello
 
 ## What is in the project
 
-The project has three files:
+The project has four files:
 
 ```text
 hello/
 ├── .gitignore
+├── Actus.lock
 ├── Actus.toml
 └── src/
     └── main.act
@@ -73,16 +74,16 @@ runtime = "std"
 
 `src/main.act` is your program:
 
-```actus
+```actus run
 """Entry point of the new program: print a greeting to standard output."""
 verb main() {
-    print(string: "Hello, world!");
+    println(string: "Hello, world!");
 }
 ```
 
-A `verb` is a function. `main` is where the program starts. `print` writes a
-line of text. The word before the colon, `string`, is the name of the
-argument. The text between the `"""` marks above the verb is its
+A `verb` is a function. `main` is where the program starts. `println` writes a
+line of text. The word before the colon, `string`, is the label that says
+what kind of value follows. The text between the `"""` marks above the verb is its
 documentation. The compiler keeps it with the verb, and
 [strict checking](/tools/everyday-commands/#strict-checking) asks for it on
 every verb.
@@ -105,34 +106,36 @@ executable. The first line is printed by your program. The second line is
 printed by `actus run` to tell you how the program ended. Status 0 means
 success.
 
-The first time you run a project, Actus also writes a file called
-`Actus.lock` next to `Actus.toml`.
+`Actus.lock` was written by `actus new`. It records what the build depends
+on, and the other commands read it. You rarely touch it.
 
 ## Change the program
 
 Open `src/main.act` and replace its contents with this:
 
-```actus
+```actus run
 verb main() {
-    print(string: "Hello, world!");
-    print(string: "Counting to three:");
+    println(string: "Hello, world!");
+    println(string: "Counting to three:");
     for erg i in 0..3 {
-        print(int: i);
+        println(int: i);
     }
     erg temperature: Int = 18;
     if temperature > 25 {
-        print(string: "warm");
+        println(string: "warm");
     } else if temperature > 10 {
-        print(string: "mild");
+        println(string: "mild");
     } else {
-        print(string: "cold");
+        println(string: "cold");
     }
 }
 ```
 
 Some things to notice:
 
-- `print(string: ...)` prints text and `print(int: ...)` prints an integer.
+- `println(string: ...)` prints text and `println(int: ...)` prints an integer.
+  Each one ends the line. [Printing](/language/printing-and-io/) lists the
+  other forms, including `print`, which does not.
 - `for erg i in 0..3` repeats the loop body for `i` equal to 0, 1 and 2.
   The end of the range, 3, is not included.
 - `erg temperature: Int = 18;` creates a variable that you own. The name
@@ -194,8 +197,9 @@ file (`main.obj`). That file is not a program you can run.
 
 Linking an executable needs a linker from your system. On Linux and macOS
 Actus calls `cc`, so a C compiler such as `gcc` or `clang` must be
-installed. On Windows you need the Windows SDK and the MSVC linker. See
-[Install](/getting-started/install/#what-you-need). `actus run` links an executable too,
+installed. On Windows you need the MSVC toolset and the Windows SDK, which
+come with "Build Tools for Visual Studio". See
+[Install](/getting-started/install/#windows). `actus run` links an executable too,
 so it needs the same tools.
 
 ## Format the code
@@ -211,11 +215,11 @@ actus fmt --check
 ./src/main.act is formatted
 ```
 
-Now make the code untidy on purpose. Change the first `print` line so it
+Now make the code untidy on purpose. Change the first `println` line so it
 has no indent and extra spaces:
 
-```actus
-print(string:    "Hello, world!");
+```actus fragment
+println(string:    "Hello, world!");
 ```
 
 Check again. The command exits with status 1 when a file needs formatting:
@@ -238,7 +242,7 @@ actus fmt
 formatted `./src/main.act`
 ```
 
-The line is back to `    print(string: "Hello, world!");`. If a file is already
+The line is back to `    println(string: "Hello, world!");`. If a file is already
 formatted, `actus fmt` leaves it alone and says so:
 
 ```bash
@@ -265,10 +269,10 @@ checked `/home/you/hello/src/main.act` successfully
 When something is wrong, `check` tells you where. Replace the program with
 this one, which puts text in an `Int` variable:
 
-```actus
+```actus fails=E1027
 verb main() {
     erg count: Int = "three";
-    print(int: count);
+    println(int: count);
 }
 ```
 
@@ -289,12 +293,12 @@ stop.
 Some mistakes can only be found when the program runs. Replace the program
 with this one:
 
-```actus
+```actus run
 verb main() {
     erg level: u8 = 250u8;
-    print(string: "Adding 10 to 250...");
+    println(string: "Adding 10 to 250...");
     level = level + 10u8;
-    print(string: "Done.");
+    println(string: "Done.");
 }
 ```
 
@@ -323,13 +327,13 @@ Actus stops here instead of giving a wrong number. If you do want the
 number to wrap around or to stay at the largest value, say so with a
 different operator. `+%` wraps and `+|` saturates:
 
-```actus
+```actus compiles
 verb main() {
     erg level: u8 = 250u8;
     erg capped: u8 = level +| 10u8;
     erg wrapped: u8 = level +% 10u8;
-    print(int: capped);
-    print(int: wrapped);
+    println(int: capped);
+    println(int: wrapped);
 }
 ```
 

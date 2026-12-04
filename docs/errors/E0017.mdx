@@ -1,0 +1,35 @@
+---
+title: "E0017: test metadata on a declaration that is not a verb"
+description: "The test runner calls a test as an ordinary verb."
+---
+
+The test runner calls a test as an ordinary verb. ADR-0089 says that an
+external declaration is not a test entry point, so `meta test` and `meta
+fault` on an `extern` or `unsafe extern` declaration are rejected. The error
+points at the `meta test` or `meta fault` line.
+
+## Example
+
+```actus fails=E0017
+meta test
+unsafe extern "C" verb c_abs(ins value: i32) -> i32;
+
+verb main() {
+}
+```
+
+## Fix
+
+Remove `meta test` from the external declaration. If the call needs a test,
+write an ordinary verb in the `tests` directory of a module that calls it.
+
+```actus compiles
+unsafe extern "C" verb c_abs(ins value: i32) -> i32;
+
+verb main() {
+}
+```
+
+---
+
+Run `actus explain E0017` in your terminal to read this entry offline. Browse [Lexer & parser](/errors/lexer-parser) or [all error codes](/errors/).

@@ -1,0 +1,42 @@
+---
+title: "E1015: wrong number of arguments"
+description: "A call must pass one argument for every parameter of the verb, no more and no fewer."
+---
+
+A call must pass one argument for every parameter of the verb, no more and no
+fewer. The compiler checks the count before it looks at names, roles or
+types. The error points at the call. The same code is reported for a built-in
+intrinsic that is called with the wrong number of arguments.
+
+## Example
+
+```actus fails=E1015
+verb scale(abs value: Int, abs factor: Int) -> Int {
+    return value * factor;
+}
+
+verb main() {
+    erg a: Int = 2;
+    println(int: scale(value: abs a));
+}
+```
+
+## Fix
+
+Pass an argument for every parameter, or change the verb's declaration if it
+needs fewer.
+
+```actus compiles
+verb scale(abs value: Int, abs factor: Int) -> Int {
+    return value * factor;
+}
+
+verb main() {
+    erg a: Int = 2;
+    println(int: scale(value: abs a, factor: abs a));
+}
+```
+
+---
+
+Run `actus explain E1015` in your terminal to read this entry offline. Browse [Ownership & types](/errors/ownership-types) or [all error codes](/errors/).

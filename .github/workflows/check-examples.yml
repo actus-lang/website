@@ -1,0 +1,46 @@
+# Checks every Actus example of the documentation with the released compiler.
+#
+# The compiler version is set in ONE place, ACTUS_VERSION below. Change it
+# when the documentation moves to a new Actus release.
+#
+# NOTE: Actus 0.3.0 is not tagged yet. Until the tag v0.3.0 and its release
+# archives exist, the install step fails (the installer cannot download the
+# release). That is expected and is not worked around here; the workflow turns
+# green once the release is published.
+name: Check examples
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  ACTUS_VERSION: "0.3.0"
+
+jobs:
+  check-examples:
+    name: Check the Actus examples
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the documentation
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Actus
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The installer is not a release asset, so it is taken from the tag
+          # of the same release in the Actus repository.
+          curl -fsSL "https://raw.githubusercontent.com/actus-lang/actus/v${ACTUS_VERSION}/scripts/install.sh" -o "$RUNNER_TEMP/install.sh"
+          sh "$RUNNER_TEMP/install.sh" --version "${ACTUS_VERSION}"
+          echo "$HOME/.actus/current/bin" >> "$GITHUB_PATH"
+      - name: Show the compiler version
+        run: |
+          export PATH="$HOME/.actus/current/bin:$PATH"
+          actus --version
+      - name: Check the examples
+        run: |
+          export PATH="$HOME/.actus/current/bin:$PATH"
+          python3 scripts/check_examples.py

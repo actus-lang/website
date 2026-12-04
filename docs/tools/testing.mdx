@@ -9,6 +9,61 @@ A test in Actus is a verb that has the words `meta test` in front of it.
 tells you which ones passed. This page uses the `shapes` project from
 [Projects and modules](/tools/projects-and-modules/).
 
+## The project
+
+This page works with the `shapes` project. Here are its files, from
+[Projects and modules](/tools/projects-and-modules/). The facade of the
+`geometry` module is `src/geometry/geometry.act`:
+
+```actus part project=shapes file=src/geometry/geometry.act
+open rect;
+
+open unit helpers;
+```
+
+The helper is `src/geometry/helpers.act`:
+
+```actus part project=shapes file=src/geometry/helpers.act
+open verb doubled(abs value: Int) -> Int {
+    return value * 2;
+}
+```
+
+The verbs of the module are in `src/geometry/rect.act`:
+
+```actus part project=shapes file=src/geometry/rect.act
+open verb area(abs width: Int, abs height: Int) -> Int {
+    return width * height;
+}
+
+open verb perimeter(abs width: Int, abs height: Int) -> Int {
+    return doubled(value: abs (width + height));
+}
+```
+
+And `src/main.act` uses them:
+
+```actus run project=shapes
+import geometry;
+
+verb main() {
+    erg width = 6;
+    erg height = 7;
+    println(int: geometry::area(width: abs width, height: abs height));
+    println(int: geometry::perimeter(width: abs width, height: abs height));
+}
+```
+
+```bash
+actus run
+```
+
+```text
+42
+26
+process exited with status 0
+```
+
 ## Where tests go
 
 There are two places for tests, and each one has a name:
@@ -29,9 +84,17 @@ folders of its own. Production code never sees a `tests` folder: `actus build`,
 
 The `geometry` module has the verbs `area` and `perimeter`, which are `open`.
 Add one private verb to `src/geometry/rect.act`, a verb without `open` that
-only the module can call:
+only the module can call. This is the whole file now:
 
-```actus
+```actus part project=shapes file=src/geometry/rect.act
+open verb area(abs width: Int, abs height: Int) -> Int {
+    return width * height;
+}
+
+open verb perimeter(abs width: Int, abs height: Int) -> Int {
+    return doubled(value: abs (width + height));
+}
+
 verb is_square(abs width: Int, abs height: Int) -> Bool {
     return width == height;
 }
@@ -39,7 +102,7 @@ verb is_square(abs width: Int, abs height: Int) -> Bool {
 
 Now create `src/geometry/tests/rect.act`:
 
-```actus
+```actus test project=shapes file=src/geometry/tests/rect.act
 meta test
 verb area_of_six_by_seven() -> Int {
     erg width = 6;
@@ -128,7 +191,7 @@ first.
 A project test goes in the `tests` folder next to `src`. It is outside the
 module, so it must `import` what it uses. Create `tests/smoke.act`:
 
-```actus
+```actus test project=shapes file=tests/smoke.act
 import geometry;
 
 meta test
@@ -162,7 +225,7 @@ A project test sees only the `open` verbs that the facade of a module exports.
 It cannot call a private verb. Add a second file, `tests/private.act`, that
 tries to call `is_square`:
 
-```actus
+```actus test project=shapes file=tests/private.act
 import geometry;
 
 meta test
@@ -194,7 +257,7 @@ All the files in one `tests` folder share one set of names, as if they were
 one file. A verb that you write in one file can be used in the others without
 an `import`. Create `tests/helpers.act`:
 
-```actus
+```actus part project=shapes file=tests/helpers.act
 verb expected_area() -> Int {
     return 42;
 }
@@ -268,7 +331,7 @@ Some mistakes stop a program while it runs, as in
 happens in a test. Add this test to the end of `src/geometry/tests/rect.act`.
 It multiplies two `u8` numbers whose product does not fit in a `u8`:
 
-```actus
+```actus fragment
 meta test
 verb area_does_not_overflow() -> Int {
     erg wide: u8 = 200u8;
@@ -325,7 +388,7 @@ A test must have no parameters and must return an `Int`. When it does not,
 `actus test` reports that instead of running it. This test in `tests/bad.act`
 has a parameter:
 
-```actus
+```actus fragment
 meta test
 verb has_arg(abs value: Int) -> Int {
     return 0;
@@ -346,7 +409,7 @@ test result: FAILED. 1 passed; 1 failed; finished in 205 ms
 Only that test fails. Some mistakes are found when the program is built, such
 as a test that returns nothing:
 
-```actus
+```actus fragment
 meta test
 verb returns_nothing() {
 }
@@ -408,8 +471,7 @@ error: ./src/main.act: error[E1144] at 11:1: `meta test` verb `in_main` is in pr
 ```
 
 A file in a folder inside `tests`, such as `tests/geometry/rect.act`, is an
-error too. Older versions of Actus used that layout, one file for each source
-file. The message says where the file belongs:
+error too. The message says where the file belongs:
 
 ```text
 error: ./tests/geometry/rect.act: error[E1143]: invalid test layout at `./tests/geometry/rect.act`: project tests are directly in `tests/`, not in subdirectories; move it to `./src/geometry/tests/rect.act`
@@ -530,14 +592,6 @@ running 2 tests (release) (3 filtered)
 test geometry::area_of_six_by_seven ... ok (10 ms, exit code 0)
 test geometry::perimeter_of_six_by_seven ... ok (10 ms, exit code 0)
 test result: ok. 2 passed; 0 failed; finished in 32 ms
-```
-
-The option `--mirror` of earlier versions is gone, because the layout is now
-checked by the rules in [Tests in the wrong place](#tests-in-the-wrong-place).
-Using it is an error:
-
-```text
-error: unknown option `--mirror` for `actus test`
 ```
 
 ## What you learned

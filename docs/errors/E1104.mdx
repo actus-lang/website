@@ -1,0 +1,49 @@
+---
+title: "E1104: facade names a sibling that does not exist"
+description: "A canonical facade exports the declarations of its siblings with a line open <name>;."
+---
+
+A canonical facade exports the declarations of its siblings with a line
+`open <name>;`. The name must be a file `<name>.act` in the same directory, or
+a child directory with its own facade (ADR-0018). The compiler rejects a facade
+that opens a name for which neither exists. The message names the module, its
+facade and the missing `<name>.act`. The error is reported on the facade, at
+the line of its `open <name>;` declaration.
+
+## Example
+
+```actus fails=E1104 file=src/main.act
+import shapes;
+
+verb main() {
+}
+```
+
+```actus file=src/shapes/shapes.act
+open circle;
+```
+
+## Fix
+
+Create the sibling file, or correct the name in the facade.
+
+```actus compiles file=src/main.act
+import shapes;
+
+verb main() {
+}
+```
+
+```actus file=src/shapes/shapes.act
+open circle;
+```
+
+```actus file=src/shapes/circle.act
+open verb area() -> Int {
+    return 1;
+}
+```
+
+---
+
+Run `actus explain E1104` in your terminal to read this entry offline. Browse [Modules & rules](/errors/modules-rules) or [all error codes](/errors/).

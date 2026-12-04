@@ -24,7 +24,7 @@ The verb `divide` below can fail, so it returns `Result[Int, DivideError]`. A
 success is `Ok` with the answer. A failure is `Err` with a variant of our own
 `DivideError` enum:
 
-```actus
+```actus run
 enum DivideError {
     ByZero,
 }
@@ -36,12 +36,12 @@ verb main() {
     erg first = divide(top: abs top, bottom: abs good);
     erg second = divide(top: abs top, bottom: abs zero);
     case dat first {
-        Result.Ok(value) => print(int: value),
-        Result.Err(_) => print(string: "cannot divide"),
+        Result.Ok(value) => println(int: value),
+        Result.Err(_) => println(string: "cannot divide"),
     };
     case dat second {
-        Result.Ok(value) => print(int: value),
-        Result.Err(_) => print(string: "cannot divide"),
+        Result.Ok(value) => println(int: value),
+        Result.Err(_) => println(string: "cannot divide"),
     };
 }
 
@@ -82,7 +82,7 @@ for `Option`.
 When there is no error to explain and a value is simply missing, use
 `Option`. This verb gives back the first even number of two:
 
-```actus
+```actus run
 verb main() {
     erg three = 3;
     erg five = 5;
@@ -90,12 +90,12 @@ verb main() {
     erg found = first_even(a: abs three, b: abs eight);
     erg missing = first_even(a: abs three, b: abs five);
     case dat found {
-        Option.Some(n) => print(int: n),
-        Option.None => print(string: "no even number"),
+        Option.Some(n) => println(int: n),
+        Option.None => println(string: "no even number"),
     };
     case dat missing {
-        Option.Some(n) => print(int: n),
-        Option.None => print(string: "no even number"),
+        Option.Some(n) => println(int: n),
+        Option.None => println(string: "no even number"),
     };
 }
 
@@ -123,12 +123,12 @@ process exited with status 0
 `Some(n)` carries the number, and `None` carries nothing. As with `Result`,
 the `case` has to handle both:
 
-```actus
+```actus fails=E1045
 verb main() {
     erg three = 3;
     erg found = first_even(a: abs three);
     case dat found {
-        Option.Some(n) => print(int: n),
+        Option.Some(n) => println(int: n),
     };
 }
 
@@ -151,12 +151,12 @@ actus check
 You also cannot use an `Option[Int]` as if it were an `Int`. The value may be
 missing, so you must go through `case`:
 
-```actus
+```actus fails=E1027
 verb main() {
     erg two = 2;
     erg found = first_even(a: abs two);
     erg n: Int = found;
-    print(int: n);
+    println(int: n);
 }
 
 verb first_even(abs a: Int) -> Option[Int] {
@@ -182,7 +182,7 @@ to its caller. Put `?` after a call that returns a `Result`. If the result is
 `Ok`, you get the value. If it is `Err`, the verb returns that error right
 away.
 
-```actus
+```actus run
 enum DivideError {
     ByZero,
 }
@@ -198,9 +198,9 @@ verb main() {
 verb report(abs top: Int, abs bottom: Int) {
     erg result = half_of_quotient(top: abs top, bottom: abs bottom);
     case dat result {
-        Result.Ok(value) => print(int: value),
+        Result.Ok(value) => println(int: value),
         Result.Err(error) => case dat error {
-            DivideError.ByZero => print(string: "division by zero"),
+            DivideError.ByZero => println(string: "division by zero"),
         },
     };
 }
@@ -238,7 +238,7 @@ You can also write `?` inside a larger expression, for example in the
 condition of an `if`. If the call fails, the verb returns the error at that
 point:
 
-```actus
+```actus run
 enum DivideError {
     ByZero,
 }
@@ -254,8 +254,8 @@ verb main() {
 verb report(abs top: Int, abs bottom: Int) {
     erg result = describe(top: abs top, bottom: abs bottom);
     case dat result {
-        Result.Ok(flag) => print(int: flag),
-        Result.Err(_) => print(string: "division by zero"),
+        Result.Ok(flag) => println(int: flag),
+        Result.Err(_) => println(string: "division by zero"),
     };
 }
 
@@ -287,11 +287,11 @@ process exited with status 0
 The `?` has two conditions. The verb that uses it must return a `Result`, and
 the error types must be the same.
 
-```actus
+```actus fails=E1025
 verb main() {
     erg one = 1;
     erg value = check(n: abs one)?;
-    print(int: value);
+    println(int: value);
 }
 
 verb check(abs n: Int) -> Result[Int, Int] {
@@ -307,14 +307,14 @@ actus check
 /home/you/hello/src/main.act: error[E1025] at 3:17: type mismatch for `return type` in `?`: expected `Result[T, E]`, found `no return type`
 ```
 
-```actus
+```actus fails=E1025
 enum ParseError {
     Empty,
 }
 
 verb main() {
     erg one = 1;
-    erg result = second(n: abs one);
+    drop(second(n: abs one));
 }
 
 verb first(abs n: Int) -> Result[Int, ParseError] {
@@ -339,22 +339,108 @@ In the second program, `first` fails with a `ParseError` and `second` can only
 fail with an `Int`. Actus does not convert one error type into the other for
 you.
 
+## A result is never thrown away
+
+A `Result` carries an error, and an `Option` may hold no value. So Actus does
+not let you ignore either one. A call that returns a `Result` or an `Option`
+must be used: bind it and look at it, return it, pass it on, or propagate it
+with `?`. If you call it as a statement on its own, the compiler stops you
+with `E1120`:
+
+```actus fails=E1120
+verb main() {
+    erg two = 2;
+    first_even(a: abs two);
+}
+
+verb first_even(abs a: Int) -> Option[Int] {
+    if a % 2 == 0 {
+        return Option[Int].Some(a);
+    }
+    return Option[Int].None;
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E1120] at 3:5: must-use `Option` from `first_even` was ignored: an `Option` may hold no value, which must be handled
+```
+
+The same error appears when you bind the value and then never use the
+binding. It is the same mistake: the value was never looked at. The message
+names the binding.
+
+```actus fails=E1120
+verb main() {
+    erg two = 2;
+    erg found = first_even(a: abs two);
+}
+
+verb first_even(abs a: Int) -> Option[Int] {
+    if a % 2 == 0 {
+        return Option[Int].Some(a);
+    }
+    return Option[Int].None;
+}
+```
+
+```text
+/home/you/hello/src/main.act: error[E1120] at 3:5: binding `found` holds a must-use `Option` from `first_even` and is never used: an `Option` may hold no value, which must be handled
+```
+
+There are three ways out. Look at the value with `case`, as you did above.
+Pass the error up with `?` when the verb returns a `Result` with the same
+error type. Or, when you really do not care about the outcome, say so with
+`drop`:
+
+```actus run
+verb main() {
+    erg two = 2;
+    drop(first_even(a: abs two));
+    println(string: "the outcome was dropped on purpose");
+}
+
+verb first_even(abs a: Int) -> Option[Int] {
+    if a % 2 == 0 {
+        return Option[Int].Some(a);
+    }
+    return Option[Int].None;
+}
+```
+
+```bash
+actus run
+```
+
+```text
+the outcome was dropped on purpose
+process exited with status 0
+```
+
+`drop(first_even(...));` is the explicit discard. It ends the value on
+purpose, and it shows the reader that the choice was made. A `?` on a call
+statement, such as `first(n: abs n)?;`, also counts as using the result,
+because the error goes to the caller.
+
 ## Looking without using it up
 
 `case dat` consumes the value, so a second `case` on the same variable is an
 error:
 
-```actus
+```actus fails=E1005
 verb main() {
     erg two = 2;
     erg found = first_even(a: abs two);
     case dat found {
-        Option.Some(n) => print(int: n),
-        Option.None => print(string: "none"),
+        Option.Some(n) => println(int: n),
+        Option.None => println(string: "none"),
     };
     case dat found {
-        Option.Some(n) => print(int: n),
-        Option.None => print(string: "none"),
+        Option.Some(n) => println(int: n),
+        Option.None => println(string: "none"),
     };
 }
 
@@ -377,17 +463,17 @@ actus check
 When you want to look at a value more than once, use `case abs`. It reads the
 value and leaves it where it is:
 
-```actus
+```actus run
 verb main() {
     erg two = 2;
     erg found = first_even(a: abs two);
     case abs found {
-        Option.Some(n) => print(int: n),
-        Option.None => print(string: "none"),
+        Option.Some(n) => println(int: n),
+        Option.None => println(string: "none"),
     };
     case abs found {
-        Option.Some(n) => print(int: n),
-        Option.None => print(string: "none"),
+        Option.Some(n) => println(int: n),
+        Option.None => println(string: "none"),
     };
 }
 
@@ -414,7 +500,7 @@ process exited with status 0
 `main` cannot return a `Result`. It returns nothing or an `Int`, so you deal
 with errors inside `main`, and then choose the exit status:
 
-```actus
+```actus run
 verb main() -> Result[Int, Int] {
     return Ok(0);
 }
@@ -429,10 +515,10 @@ error: hosted entry verb `main` must return nothing or an integer exit status, f
 ```
 
 For example, report the failure on the error stream and return a status that
-is not 0. The error stream, `eprint`, is described in
+is not 0. The error stream, `eprintln`, is described in
 [Printing and input/output](/language/printing-and-io/).
 
-```actus
+```actus run
 verb main() -> Int {
     erg top = 20;
     erg zero = 0;
@@ -440,7 +526,7 @@ verb main() -> Int {
     return case dat result {
         Result.Ok(_) => 0,
         Result.Err(_) => {
-            eprint(string: "division failed");
+            eprintln(string: "division failed");
             return 1;
         },
     };
@@ -472,6 +558,9 @@ process exited with status 1
   to use it up, `case abs` to look at it.
 - `?` returns the error of a failed call to the caller. The verb must return
   a `Result` with the same error type.
+- A `Result` or an `Option` is never thrown away. Look at it, return it,
+  propagate it with `?`, or end it on purpose with `drop(...)`. Otherwise the
+  compiler reports `E1120`.
 - `main` returns nothing or an `Int`. Handle errors in `main` and return a
   status.
 

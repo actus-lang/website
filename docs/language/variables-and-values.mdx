@@ -14,16 +14,16 @@ whole program. To try one, put it in `src/main.act` of the project from
 You create a variable with `erg`. Then come the name, an optional type, an
 equals sign and the value:
 
-```actus
+```actus run
 verb main() {
     erg count: Int = 5;
     erg doubled = count * 2;
     erg ready = true;
     erg greeting = "hello";
-    print(int: count);
-    print(int: doubled);
-    print(bool: ready);
-    print(string: greeting);
+    println(int: count);
+    println(int: doubled);
+    println(bool: ready);
+    println(string: greeting);
 }
 ```
 
@@ -49,11 +49,11 @@ say which type you mean. [Numbers](/language/numbers/) shows when that matters.
 A `#` starts a comment. The compiler ignores everything from the `#` to the
 end of the line:
 
-```actus
+```actus run
 # This line is a comment.
 verb main() {
     erg count: Int = 5; # So is the end of this line.
-    print(int: count);
+    println(int: count);
 }
 ```
 
@@ -70,17 +70,73 @@ The word `erg` is one of four ownership roles. For a local variable it means:
 this scope owns the value and may change it. The other roles are explained in
 [Ownership roles](/language/ownership-roles/).
 
+## Text and escapes
+
+A `String` literal is text between double quotes. A backslash inside it starts
+an escape, which lets you write a character that cannot stand for itself:
+
+| Escape     | Character                                         |
+| ---------- | ------------------------------------------------- |
+| `\n`       | a new line                                        |
+| `\t`       | a tab                                             |
+| `\r`       | a carriage return                                 |
+| `\\`       | a backslash                                       |
+| `\"`       | a double quote                                    |
+| `\u{...}`  | a Unicode character, named by 1 to 6 hex digits   |
+
+```actus run
+verb main() {
+    println(string: "one\ntwo");
+    println(string: "name:\tAda");
+    println(string: "she said \"hi\"");
+    println(string: "a backslash: \\");
+    println(string: "snowman: \u{2603}");
+}
+```
+
+```bash
+actus run
+```
+
+```text
+one
+two
+name:	Ada
+she said "hi"
+a backslash: \
+snowman: ☃
+process exited with status 0
+```
+
+Any other character after a backslash is an error, and so is `\0`. A string
+cannot hold the NUL character, because it ends at its first NUL byte. The
+compiler reports `E0028` for both and names the valid escapes:
+
+```actus fails=E0028
+verb main() {
+    println(string: "a\0b");
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/hello/src/main.act: error[E0028] at 2:23: invalid string escape `\0`: a string literal cannot hold the NUL character, because a `String` ends at its first NUL byte
+```
+
 ## Change a variable
 
 A variable made with `erg` can get a new value. Use `=` to replace the value
 and `+=` (or `-=`, `*=`) to change it in place:
 
-```actus
+```actus run
 verb main() {
     erg score = 10;
     score = score + 5;
     score += 1;
-    print(int: score);
+    println(int: score);
 }
 ```
 
@@ -97,11 +153,11 @@ The new value must have the type of the variable. The type does not change
 after the variable is created. If you try to put text into an `Int`, the
 compiler stops before the program runs:
 
-```actus
+```actus fails=E1027
 verb main() {
     erg score = 10;
     score = "ten";
-    print(int: score);
+    println(int: score);
 }
 ```
 
@@ -120,10 +176,10 @@ The message gives the error code, the line and column, and the two types.
 You cannot make a variable and fill it in later. The value is part of the
 line that creates the variable:
 
-```actus
+```actus fails=E0003
 verb main() {
     erg total: Int;
-    print(int: total);
+    println(int: total);
 }
 ```
 
@@ -143,11 +199,11 @@ tells you that a value is missing.
 A name can be declared only once in the same block. A second `erg` with the
 same name is an error:
 
-```actus
+```actus fails=E1001
 verb main() {
     erg count = 1;
     erg count = 2;
-    print(int: count);
+    println(int: count);
 }
 ```
 
@@ -162,12 +218,12 @@ actus check
 A nested block cannot reuse the name of a variable that is still visible
 from the block around it. The code is a different one, `E1002`:
 
-```actus
+```actus fails=E1002
 verb main() {
     erg count = 1;
     if count == 1 {
         erg count = 2;
-        print(int: count);
+        println(int: count);
     }
 }
 ```
@@ -186,16 +242,16 @@ name, or change the existing variable with `=`.
 Two blocks next to each other do not see each other's variables, so each of
 them can use the same name:
 
-```actus
+```actus run
 verb main() {
     erg ready = true;
     if ready {
         erg count = 1;
-        print(int: count);
+        println(int: count);
     }
     if ready {
         erg count = 2;
-        print(int: count);
+        println(int: count);
     }
 }
 ```
@@ -220,13 +276,13 @@ What `erg second = first;` does depends on the type of `first`. A number, a
 `Bool` or a decimal number is copied. Both names keep a value, and changing
 one does not change the other:
 
-```actus
+```actus run
 verb main() {
     erg first = 1;
     erg second = first;
     first = 2;
-    print(int: first);
-    print(int: second);
+    println(int: first);
+    println(int: second);
 }
 ```
 
@@ -245,11 +301,11 @@ This holds for `Int`, `Bool`, `Usize`, the integer types such as `u8` and
 `erg second = first;` the value belongs to `second`, and the name `first`
 can no longer be used. A `String` is one of these types:
 
-```actus
+```actus fails=E1005
 verb main() {
     erg first = "hello";
     erg second = first;
-    print(string: first);
+    println(string: first);
 }
 ```
 
@@ -258,7 +314,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1005] at 4:19: use of moved binding `first`
+/home/you/hello/src/main.act: error[E1005] at 4:21: use of moved binding `first`
 ```
 
 A struct, an enum and an array move in the same way. You will meet structs in
@@ -266,13 +322,13 @@ A struct, an enum and an array move in the same way. You will meet structs in
 
 For a number you can also write the copy out with `copy`:
 
-```actus
+```actus run
 verb main() {
     erg first = 1;
     erg second = copy(value: abs first);
     first = 2;
-    print(int: first);
-    print(int: second);
+    println(int: first);
+    println(int: second);
 }
 ```
 
@@ -303,13 +359,13 @@ the first example left `count` usable.
 A `const` is a name for a value that is fixed before the program runs. Write
 it outside any verb. Its type is required:
 
-```actus
+```actus run
 const LIMIT: Int = 100;
 
 verb main() {
     erg next = LIMIT + 1;
-    print(int: LIMIT);
-    print(int: next);
+    println(int: LIMIT);
+    println(int: next);
 }
 ```
 
@@ -325,7 +381,7 @@ process exited with status 0
 
 You can read a constant anywhere in the file. You cannot assign to it:
 
-```actus
+```actus fails=E1142
 const LIMIT: Int = 100;
 
 verb main() {
@@ -350,11 +406,11 @@ an `erg` variable instead.
 `abs view = ref level;` makes a read-only view of `level`. A view lets you
 look at a value without owning it. You cannot assign to a view:
 
-```actus
+```actus fails=E1051
 verb main() {
     erg level = 3;
     abs view = ref level;
-    print(int: view);
+    println(int: view);
     view = 4;
 }
 ```

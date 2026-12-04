@@ -31,6 +31,8 @@ coverage/
 .cache/
 .temp/
 tmp/
+__pycache__/
+*.pyc
 
 # Editors & IDEs
 .vscode/*

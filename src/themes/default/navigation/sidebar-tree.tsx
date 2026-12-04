@@ -202,9 +202,8 @@ export const SidebarTree: Component<SidebarTreeProps> = (props) => {
   );
 
   return (
-    <>
-      <For each={localizedTree().filter((item) => !item.items)}>{(item) => renderRootPage(item)}</For>
-      <For each={localizedTree().filter((item) => Boolean(item.items))}>{(group) => renderCategory(group)}</For>
-    </>
+    <For each={localizedTree()}>
+      {(item) => (item.items ? renderCategory(item) : renderRootPage(item))}
+    </For>
   );
 };
