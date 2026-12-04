@@ -8,6 +8,11 @@ This page says what exists in Actus 0.3.0 and what does not. The compiler
 itself is the language server, so what your editor shows is what the compiler
 knows.
 
+If you use Visual Studio Code, install the extension and read
+[the VS Code extension pages](/vscode/). They cover the extension's installer,
+the ownership panel, tests, tasks and settings. This page is about the server
+itself, and about other editors.
+
 ## What exists
 
 - **A language server.** `actus lsp` is a program that editors can talk to.
@@ -20,13 +25,14 @@ knows.
 
 ## What does not exist
 
-- The release has **no editor extension**. It does not include one for VS Code
-  or for any other editor.
+- The compiler release has **no editor extension** in it. The extension for VS
+  Code is a separate program, described in [VS Code extension](/vscode/).
+  There is none for any other editor.
 - There is **no Tree-sitter grammar** and no other syntax-colouring file in the
-  release or in the compiler repository. Without help, an editor shows `.act`
-  files as plain text.
+  release or in the compiler repository. Without help, an editor other than VS
+  Code shows `.act` files as plain text.
 
-So you connect an editor by hand, as shown below. We tried this with
+So you connect another editor by hand, as shown below. We tried this with
 Neovim 0.10. We have not tried other editors.
 
 ## Start the language server
@@ -174,7 +180,8 @@ you save. See [Everyday commands](/tools/everyday-commands/#watch).
 
 - `actus lsp` is the language server. It talks over standard input and
   output.
-- The release has no editor extension and no Tree-sitter grammar.
+- The release has no editor extension and no Tree-sitter grammar. VS Code has
+  a separate [extension](/vscode/).
 - The server checks a file as part of its project, finds definitions across
   files, offers the quick fixes of the compiler, and can give an extension the
   ownership memory graph.

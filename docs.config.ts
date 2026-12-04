@@ -70,6 +70,18 @@ export default {
             { title: "Using Actus with AI assistants", href: "/tools/using-actus-with-ai-assistants" },
           ],
         },
+        {
+          title: "VS Code extension",
+          icon: "puzzle",
+          href: "/vscode",
+          items: [
+            { title: "Overview and installation", href: "/vscode/overview-and-installation" },
+            { title: "The ownership panel", href: "/vscode/ownership-panel" },
+            { title: "Tests in VS Code", href: "/vscode/tests-in-vs-code" },
+            { title: "Commands, tasks and the status bar", href: "/vscode/commands-tasks-and-status-bar" },
+            { title: "Settings reference", href: "/vscode/settings-reference" },
+          ],
+        },
       ],
       header: true,
       footer: false,
