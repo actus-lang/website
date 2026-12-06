@@ -3,7 +3,7 @@ import { LandingSection, LINK_CLASS } from "./landing-section";
 
 /**
  * The three places that name one rule. The lines are copied from the Actus
- * repository at 0.3.0: ADR-0126, tests/semantic/scalar_values.rs and
+ * repository at 0.4.0: ADR-0126, tests/semantic/scalar_values.rs and
  * src/semantic/ownership/resources.rs.
  */
 const TRACE = [

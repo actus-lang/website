@@ -74,6 +74,7 @@ export default {
           href: "/tools",
           items: [
             { title: "Projects and modules", href: "/tools/projects-and-modules" },
+            { title: "Packages and the registry", href: "/tools/packages-and-registry" },
             { title: "Testing", href: "/tools/testing" },
             { title: "Everyday commands", href: "/tools/everyday-commands" },
             { title: "Fixing and explaining errors", href: "/tools/fixing-and-explaining-errors" },
@@ -96,8 +97,8 @@ export default {
       ],
       header: true,
       footer: false,
-      headerSubtitle: "v0.3.0",
-      footerText: "Actus 0.3.0",
+      headerSubtitle: "v0.4.0",
+      footerText: "Actus 0.4.0",
     },
   },
   shiki: {

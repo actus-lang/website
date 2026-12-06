@@ -1,0 +1,635 @@
+---
+title: Packages and the registry
+description: Libraries and programs, packages named owner/name, dependencies from a registry or a folder, version requirements, Actus.lock, the cache, vendoring, effects and publishing.
+order: 13
+---
+
+A package is the unit that Actus distributes and depends on. It has a name, a
+version and a manifest, `Actus.toml`. A package is either a **program**, which
+runs, or a **library**, which other packages import. A package can depend on a
+local library by `path`, or on a published library from a registry.
+
+The examples on this page were run with Actus 0.4.0 against a registry that is a
+folder on disk (`file://`), so they need no network. The paths in the messages
+are shortened to `/work/...`.
+
+## Libraries and programs
+
+The key `kind` in `[package]` says what the package is.
+
+| | Program | Library |
+|---|---|---|
+| `kind` | `"program"`, the default when the key is absent | `"library"` |
+| Root file | `src/main.act` | `src/lib.act` |
+| Entry verb | `entry` names it, `main` by default | none: `entry` is an error |
+| Content | a `verb main` that runs | modules that others import |
+
+The root file of a library only opens modules. Each `open <module>;` line names
+a module of the package: a directory with its facade, or a source file at the
+root of `src`. Another package never reads `lib.act` as code to call. It
+imports the modules by their names.
+
+```actus fragment
+"""
+Root of the library: it opens the modules the library exports.
+"""
+
+"""Re-export the frame helpers."""
+open frames;
+```
+
+Create a library with `actus new <name> --lib`, or with `actus init --lib` in the
+current folder. The option may come before or after the name. `--no-git`
+leaves out the git repository that `actus new` otherwise creates.
+
+```bash
+actus new wire --lib --no-git
+```
+
+```text
+created `wire`
+
+Next steps:
+  cd wire
+  actus check
+  actus test
+```
+
+The new library has `src/lib.act`, an example module `numbers` with one
+documented open verb and one test, and the usual `Actus.toml`, `Actus.lock` and
+`.gitignore`. Its `Actus.toml` has `kind = "library"` and no `entry`:
+
+```toml
+[package]
+name = "wire"
+version = "0.1.0"
+edition = "alpha"
+kind = "library"
+
+[build]
+target = "host"
+profile = "debug"
+runtime = "std"
+```
+
+`actus check`, `actus test` and `actus watch` start from `src/lib.act` and load
+every module it opens. A library has no entry verb, so there is nothing to run
+or to build. `actus run` and `actus build` stop with
+[`E1807`](/errors/E1807/) and nothing is built:
+
+```text
+/work/wire/Actus.toml: error[E1807] at 5:8: `wire` is a library (kind = "library"): it has no main verb to run
+For more information about an error, run `actus explain E1807`.
+```
+
+To get something that runs, make the package a program: remove
+`kind = "library"` and give it a `verb main`.
+
+## Depending on a package
+
+A dependency is a table in `[dependencies]`. The key of the table is the
+**local name** of the package, the name that your source imports.
+
+```toml
+[dependencies]
+wire = { package = "work/wire", version = "^1.0", registry = "work" }
+board = { path = "../board" }
+
+[registries]
+work = "https://packages.example.com"
+```
+
+| Key | Meaning |
+|---|---|
+| `package` | The full name of a registry package, `<owner>/<name>`. |
+| `version` | The version requirement. Required with `package`. |
+| `registry` | The name of an entry of `[registries]`. Without it the dependency comes from the default registry. |
+| `effects` | The effects the dependency may perform. See [The effects of a dependency](#the-effects-of-a-dependency). |
+| `path` | A local library package, relative to the manifest. It excludes `package`. |
+
+`package` and `path` exclude each other, and `registry` and `effects` belong to
+a `package` dependency. A bare version string such as `wire = "1.0"` cannot
+name an owner and is rejected. The old `dependencies` key under `[package]` no
+longer exists.
+
+### Package names
+
+A published package has the full name `<owner>/<name>`.
+
+- The owner is a user or an organisation. It has lower case ASCII letters,
+  digits and `-`. It does not start or end with `-`, has no two `-` in a row
+  and has at most 39 characters.
+- The name has lower case ASCII letters, digits and `_`. It starts with a
+  letter and has at most 64 characters.
+- The owner `actus` and the names `std` and `core` are reserved. `std` is part
+  of the toolchain and is never read from a registry.
+
+A name that equals another name of the same owner once every `_` is removed is
+refused when the package is published, so look-alike names cannot be taken.
+
+### Local names and imports
+
+**The key names the package as a whole.** This is true for a registry
+dependency and for a `path` dependency, and it is how `std` works too.
+`import wire;` reaches the root file `lib.act` of the package and the modules
+it opens, and `wire::<module>` is a module of the package. The owner never
+appears in source.
+
+```actus fragment
+import wire;
+
+"""Entry point: read the size of a frame and return it as the exit status."""
+verb main() -> Int {
+    erg frame: wire::Frame = wire::Frame {
+        length: 8,
+    };
+    return wire::size(frame: abs frame);
+}
+```
+
+A module can also be imported by its own path, `import wire::frames;`.
+
+The key must be a valid module name: one identifier that is not a keyword. One
+local name means one package in the whole graph. Packages of two owners with the
+same `<name>` live in one project under two keys, and the owner still does not
+appear in source:
+
+```toml
+[dependencies]
+wire_work = { package = "work/wire", version = "^1.0", registry = "work" }
+wire_home = { package = "home/wire", version = "^1.0", registry = "work" }
+```
+
+Both packages may export a verb `size`. They are two verbs, and a qualified call
+says which one is meant: `wire_home::size(...)` and `wire_work::size(...)`. A
+call that does not say is [`E1155`](/errors/E1155/). The same holds for
+constants, structs, enums, packs and roles, as
+[The same name in several modules](/tools/projects-and-modules/#the-same-name-in-several-modules)
+shows.
+
+**A path dependency is a library.** Its `Actus.toml` says `kind = "library"`
+and its root file `src/lib.act` opens its modules. A package `board` with the
+module `ports` is imported with the key `board`:
+
+```toml
+[dependencies]
+board = { path = "../board" }
+```
+
+```actus fragment
+import board::ports;
+
+"""Entry point: count the ports of the board."""
+verb main() -> Int {
+    return ports::count();
+}
+```
+
+`import board;` reaches the root file, whose `open ports;` line offers the
+module, so the same verb is also `board::count()`. A path package that is not a
+library, or has no root file, is rejected on `Actus.toml` with
+[`E1800`](/errors/E1800/), and the message says what to add:
+
+```text
+/work/app/Actus.toml: error[E1800]: dependency `board`: the package at `../board` is not a library, so `import board;` has nothing to reach: a dependency names a package as a whole, and a library package opens its modules in its root file (ADR-0140); declare `kind = "library"` in its `[package]` and add the root file `src/lib.act` that opens its modules
+```
+
+**The standard library needs no entry.** `runtime = "std"` in `[build]` gives
+you `std::<module>`. A `path` dependency on the compiler's own `library/std` is
+`E1800`.
+
+### Registries
+
+`[registries]` maps a name to the base URL of a registry. The URL starts with
+`https://` or `file://`. A dependency without `registry` comes from the default
+registry, `https://packages.actus-lang.org`. A `registry` that is not in
+`[registries]` is an error that tells you what to add:
+
+```text
+Actus.toml: error[E1800]: dependency `wire`: registry `nope` is not declared; add `nope = "<base URL>"` to `[registries]`
+```
+
+An `https://` registry is read by the system `curl`, which must be on your
+`PATH`. The compiler holds no network library of its own. A `file://` registry
+is read from the file system, which is how a mirror or an air-gapped registry
+works.
+
+## Version requirements
+
+A requirement says which versions of a package are acceptable. Versions follow
+semantic versioning 2.0.
+
+| Requirement | Allows |
+|---|---|
+| `^1.2.3` or `1.2.3` | `>=1.2.3, <2.0.0` |
+| `^0.3.1` | `>=0.3.1, <0.4.0` |
+| `^0.0.3` | exactly `0.0.3` |
+| `~1.2.3` | `>=1.2.3, <1.3.0` |
+| `~1` | `>=1.0.0, <2.0.0` |
+| `=1.2.3` | exactly `1.2.3` |
+| `>=1.2, <2` | the comparators `>=`, `>`, `<` and `<=`, joined by `, ` |
+
+A caret requirement keeps the leftmost non-zero number, and a version written
+without an operator is a caret requirement. The minor and patch numbers may be
+left out. A pre-release is lower than its release and is selected only by a
+requirement that names a pre-release of the same `major.minor.patch`. Build
+metadata (`+...`) is not accepted.
+
+## Adding, locking and fetching
+
+Only `actus lock` reads a registry index and writes `Actus.lock`. The commands
+`check`, `test`, `run` and `build` never resolve anything: they read the
+lockfile and fetch the archives it names.
+
+### `actus add`
+
+```text
+actus add <owner>/<name>[@<requirement>] [--as <local name>] [--registry <name>] [--offline]
+```
+
+`actus add` writes the dependency to `[dependencies]` and then locks. Without
+`@<requirement>` the requirement is `^` and the newest published version that
+is not yanked and not a pre-release. The local name is the name of the package
+unless `--as` gives another one. When the lockfile cannot be resolved,
+`Actus.toml` is left as it was.
+
+```bash
+actus add work/wire@^1.0 --as wire --registry work
+```
+
+```text
+added `wire = { package = "work/wire", version = "^1.0", registry = "work" }` to `./Actus.toml`
+updated `./Actus.lock`
+```
+
+Then `actus run` builds and runs the program above. The program returns 8 from
+`main`, so the status is 8:
+
+```text
+process exited with status 8
+```
+
+### `actus lock`
+
+`actus lock` resolves the registry requirements of the manifest and of every
+local package it reaches by `path`. It writes one `[[registry_package]]` entry
+for each package in the graph: the name, the version, the registry, the sha256
+of the archive and the packages it imports. The lockfile has
+`lockfile_version = 4`, and every checksum in it is `sha256:` followed by 64
+hexadecimal digits.
+
+```toml
+lockfile_version = 4
+runtime = "std"
+runtime_version = "0.1.0"
+runtime_checksum = "sha256:8ce4cc8e1e0432317f51e7232cf4cf27a78598cd6750f22998d0652bfb4666e5"
+package = []
+
+[[registry_package]]
+package = "work/wire"
+version = "1.0.0"
+source = "registry+file:///work/registry"
+checksum = "sha256:7b460a878f497c1c842036c1bb53e4811676f3ed04c78e0a6b9254d2b4599f1e"
+```
+
+Commit `Actus.lock` with the manifest. A lockfile with another version number is
+out of date, and `actus lock` writes a new one. The rules of resolution are:
+
+- **Strict minimal version selection.** For every package, the selected version
+  is the highest of the lowest versions that the manifests require. Resolution
+  never picks a newer version that nobody asked for, so the result depends only
+  on the manifests and the index: the same manifests give the same graph on
+  every machine and on every day.
+- **One version of each package.** Types belong to one package, so a build holds
+  one version of it. When two requirements cannot meet, `actus lock` fails,
+  names the path to each requirement and writes nothing.
+- **Yanked versions.** A version whose index line says `"yanked": true` is never
+  selected by a new resolution. A lockfile that already names it still builds.
+- **The index is the only input.** The dependencies of a version are the ones of
+  its index line. No archive is read to resolve.
+
+When no published version satisfies a requirement, the message lists what is
+published:
+
+```text
+./Actus.toml: error[E1800]: no published version of `work/wire (file:///work/registry)` satisfies `~1.0.1`: root -> work/wire (file:///work/registry) ~1.0.1; published versions: 1.0.0 (yanked), 1.1.0, 2.0.0
+```
+
+### `actus lock --check`
+
+`actus lock --check` compares `Actus.lock` with the manifests and with the cache.
+It reads no registry and never changes the lockfile, so a package published or
+yanked later cannot make it fail. It exits with status 1 when the file is
+missing or out of date.
+
+```bash
+actus lock --check
+```
+
+```text
+checked `./Actus.lock` successfully
+```
+
+### `actus lock --upgrade`
+
+`actus lock --upgrade` raises the requirements written in `Actus.toml` and then
+locks. `actus lock --upgrade <local name>` raises one dependency. A requirement
+becomes the newest published version of the same major (for major 0, the same
+major and minor) that is not yanked and not a pre-release. `^` and `~` keep
+their operator. An exact `=` requirement, a range and a pre-release requirement
+stay as they are. Only the changed values of `Actus.toml` change.
+
+```bash
+actus lock --upgrade
+```
+
+```text
+upgraded `wire`: ^1.0 -> ^1.1.0
+updated `./Actus.lock`
+```
+
+When the requirement already allows the newest compatible version, the command
+says so:
+
+```text
+kept `wire` at ^1.1.0: it already allows the newest compatible version
+updated `./Actus.lock`
+```
+
+An upgrade is a visible change of the manifest, made on request. No other
+command upgrades anything.
+
+### `--offline`
+
+`--offline` is accepted by `check`, `build`, `run`, `test`, `lock`, `add` and
+`vendor`. No command then uses the network. A build downloads no archive, and a
+package that is not in the cache is an error that names the entry:
+
+```text
+/work/app3/Actus.toml: error[E1800]: work/wire 1.1.0 is not in the cache (`/work/home-empty2/cache/registry/local-07390489cf1244be/work/wire/1.1.0`) and --offline does not allow downloading it
+```
+
+`lock`, `add` and `publish` read only a registry that is a `file://` folder:
+
+```text
+./Actus.toml: error[E1800]: https://packages.example.com: --offline does not allow reading a registry over the network; needed by root -> work/wire (https://packages.example.com) ^1.1.0
+```
+
+### The cache
+
+A build fetches each archive that the lockfile names and that the cache lacks.
+It computes the sha256 of the archive before anything else, and an archive with
+another checksum is an error that writes nothing. The cache is shared by every
+project of the user.
+
+| System | Cache root |
+|---|---|
+| `ACTUS_HOME` is set | `<ACTUS_HOME>/cache` |
+| Windows | `%LOCALAPPDATA%\Actus\cache` |
+| Other systems | `~/.actus/cache` |
+
+An entry is the folder `<cache root>/registry/<registry key>/<owner>/<name>/<version>/`.
+It holds the extracted package in `package/` and a `marker.toml` with the
+sha256 of the archive and the sha256 of the extracted files:
+
+```text
+registry/local-07390489cf1244be/work/wire/1.0.0/marker.toml
+registry/local-07390489cf1244be/work/wire/1.0.0/package/Actus.toml
+registry/local-07390489cf1244be/work/wire/1.0.0/package/src/lib.act
+registry/local-07390489cf1244be/work/wire/1.0.0/package/src/frames/frames.act
+registry/local-07390489cf1244be/work/wire/1.0.0/package/src/frames/frame.act
+```
+
+Every use verifies the entry again. It is used only when the marker names the
+archive of the lockfile and the files hash to the recorded content. When an
+entry no longer matches, the command stops and names the directory to remove.
+The compiler never deletes or repairs a cache entry. Remove the directory and
+run the command again: it downloads the archive and verifies it against the
+lockfile.
+
+### `actus vendor`
+
+```text
+actus vendor [dir] [--offline]
+```
+
+`actus vendor` copies every archive that `Actus.lock` names to
+`<dir>/<owner>/<name>/<version>.tar`. The default `dir` is `vendor`. Each archive
+is compared with the checksum of the lockfile before it is written. The command
+also records the folder in `Actus.toml`.
+
+```bash
+actus vendor
+```
+
+```text
+vendored 1 archives into `./vendor` (0 already there)
+```
+
+```toml
+[vendor]
+directory = "vendor"
+```
+
+A build of a manifest with a `[vendor]` table takes the archives from that
+folder and compares each with the lockfile. It contacts no registry, so a machine
+with an empty cache and no network builds. When an archive is not in the folder,
+the message says to run `actus vendor` again.
+
+## The effects of a dependency
+
+An effect says that an action reaches outside the participants written at the
+call: the file system, the network or the clock take part in it too. The closed
+vocabulary is `blocking`, `clock`, `filesystem`, `network`, `allocation`,
+`entropy` and `volatile`. A verb declares its effects with `meta effect(...)`.
+
+The effect set of a package version is the union of the effects of its public
+verbs, sorted by name. Publishing writes it into the index line. A dependency
+that starts to use the network brings a new participant into your program, so
+you can limit what a dependency may do with `effects`, an allow-list:
+
+```toml
+[dependencies]
+net = { package = "work/net", version = "^1.0", registry = "work", effects = ["allocation"] }
+```
+
+- A dependency without `effects` accepts any effect set.
+- An empty list, `effects = []`, allows no effect.
+- The list belongs to the manifest that wrote it.
+
+`actus lock` rejects a version whose effect set is not within the list. It names
+the package, the version, the effects that are not allowed and the path to the
+dependency:
+
+```text
+./Actus.toml: error[E1800]: `work/net (file:///work/registry) 1.0.0` performs effects that dependency `net` does not allow: network (allowed: allocation); root -> net
+```
+
+When the list names the effect (`effects = ["network"]`), the lock succeeds and
+records the set in the entry:
+
+```toml
+[[registry_package]]
+package = "work/net"
+version = "1.0.0"
+source = "registry+file:///work/registry"
+checksum = "sha256:eecd2d862bc9e2e6590ee7a3225c2609e1198f2d2a1bfe4f63022ccd331e8c80"
+effects = ["network"]
+```
+
+The index is not trusted for effects. When a build attaches a registry package,
+it computes the effect set of the fetched sources and requires it to equal the
+recorded set and to be within the list. Both failures stop the build with
+`E1800`.
+
+## Publishing a library
+
+A published package is a library: others import it, and a program has nothing to
+import. Set `kind = "library"` and make `src/lib.act` open the modules that the
+package exports.
+
+```text
+actus publish --package <owner>/<name> [--to <registry>] [--out <dir>] [--offline] [path]
+```
+
+`actus publish --package` uploads nothing. It runs the gates below and writes the
+files of a pull request to the index repository: `index/<owner>/<name>` with the
+new line, `owners/<owner>` and the archive. `--to` is a registry base URL or the
+name of an entry of `[registries]`. `--out` is the output folder, by default
+`target/actus-publish/<owner>-<name>/<version>`.
+
+The gates run in order, and the first one that fails stops the publication with
+its name and its reason, before anything is written.
+
+| Gate | What it requires |
+|---|---|
+| `package name` | `--package` is a valid `<owner>/<name>`, not the owner `actus` and not the names `std` and `core`, and the manifest names the same package. |
+| `manifest` | The manifest is read. A git source is refused. |
+| `package kind` | `kind = "library"`. |
+| `path dependency` | No `path` dependency, because nobody else can resolve it. |
+| `registry` | `config.json`, the index file of the package and `owners/<owner>` can be read. |
+| `version` | The version is not published yet. A published version is never changed. |
+| `look-alike name` | The name is not equal, without `_`, to another name of the owner. |
+| `output` | `--out` is not inside the package. |
+| `check --strict` | `actus check --strict` passes from `src/lib.act`, including the documentation rule `E1840`. |
+| `test --strict` | `actus test --strict` passes. |
+| `interface` | The version step is large enough for the changes. |
+
+### The interface and the version step
+
+A public verb is a promise to every caller about the participants of the call:
+which participants take part, in which role, and in which state each one is
+after the call. The caller writes the role again at every call site, so a change
+of a role in a public signature is a change that every caller has to write.
+
+The interface of a package version is the set of its public declarations with
+their full signatures: names, parameters with their roles and types, return
+types, effects, struct and enum shapes and role methods. A private declaration,
+a body, a document or a constant value is not part of it. Publishing compares the
+interface with the highest earlier version of the same major version and
+requires the step that the change needs:
+
+| Change to a public declaration | Required step |
+|---|---|
+| a role of a parameter changes (any of `erg`, `abs`, `ins`, `dat`) | major |
+| a parameter is added, removed, renamed or changes type | major |
+| a return type changes; a declaration is removed or renamed | major |
+| a struct field or enum variant is added, removed, renamed or changes type | major |
+| an effect is added to a public verb | major |
+| a new public declaration is added | minor |
+| an effect is removed from a public verb | minor |
+| no change to the interface | patch |
+
+The first version of a major version has nothing to compare with. Before 1.0.0
+the steps shift one place: a change that needs a major step needs a minor step,
+and every other change needs a patch. The check can ask for a larger step than
+needed, and it never lets a breaking change pass as a patch.
+
+Take `size` in version 1.1.0 of `work/wire`. It observes the frame with `abs`
+and the caller keeps it. If the next release hands the frame over with `dat`,
+every call site has to change and the caller's frame is moved by the call.
+Publishing that as 1.1.1 is refused:
+
+```text
+error: publication refused at the gate `interface`: work/wire 1.1.1 changes the interface of 1.1.0 and needs a major step; a breaking change needs a new major version. The changes:
+  verb frames::size: parameter `frame` was `abs` and is `dat`
+```
+
+A new public verb needs a minor step. Publishing it as 1.0.2 after 1.0.0 is
+refused:
+
+```text
+error: publication refused at the gate `interface`: work/wire 1.0.2 changes the interface of 1.0.0 and needs a minor step; raise the version of work/wire by a minor step or more. The changes:
+  verb frames::is_empty: added
+```
+
+Published as 1.1.0 the same change passes. When every gate passes, the command
+prints the checksums and the index line and lists the files it wrote:
+
+```text
+prepared work/wire 1.1.0 for the index
+archive checksum: sha256:5559218a47b31986b3dfb8726e658027c11a239903712345ff29f440dd143c78
+interface hash: sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e
+index line: {"compiler":"0.4.0","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:5559218a47b31986b3dfb8726e658027c11a239903712345ff29f440dd143c78","version":"1.1.0","yanked":false}
+directory: /work/wire/target/actus-publish/work-wire/1.1.0
+  index/work/wire
+  owners/work
+  archives/work/wire/1.1.0.tar
+copy these files to the index repository and open a pull request
+```
+
+The archive is deterministic: the files are sorted and the headers are fixed, so
+the same sources give the same archive and the same line. It holds only
+`Actus.toml`, the tree of the source root with module tests, and the `README*`
+and `LICENSE*` files of the package root.
+
+`minimum_compiler` in `[package]` is the lowest compiler version that builds the
+package. It is written to the index line as `compiler`; without it the line
+records the version of the compiler that publishes. `actus lock` selects versions
+without regard to the compiler, so the same manifests give the same lockfile
+with every compiler. When a selected version needs a newer compiler, `actus lock`
+stops and names the package, the version and the compiler it needs.
+
+## The layout of a registry
+
+A registry is a base URL that serves static files. The files are:
+
+```text
+config.json
+index/<owner>/<name>
+owners/<owner>
+<archives, at the path the dl template names>
+```
+
+`config.json` is a JSON object with one required field, `dl`, the download
+template of archives. It is an `https://` or `file://` URL with `{owner}`,
+`{name}` and `{version}` in it:
+
+```json
+{"dl": "https://packages.example.com/archives/{owner}/{name}/{version}.tar"}
+```
+
+`index/<owner>/<name>` has one JSON object per line, one for each published
+version, with the fields `name`, `version`, `sha256`, `compiler` and `runtime`
+(required), and `dependencies`, `effects`, `interface` and `yanked` (optional).
+`owners/<owner>` lists the package names of one owner, one per line, because a
+static registry cannot list a folder. To serve a copy, copy the files, change
+`dl` in `config.json` to the URL of the copy and name the new base URL in
+`[registries]`.
+
+## What you learned
+
+- A package is a program or a library. A library has `kind = "library"`, the
+  root file `src/lib.act` and no entry verb, and `actus new --lib` creates one.
+- A dependency key names the package as a whole. Registry packages are named
+  `owner/name`; a `path` dependency is a library.
+- `actus add` writes a dependency and locks. `actus lock` is the only command that
+  reads a registry. `actus lock --check` checks the lockfile, and
+  `actus lock --upgrade` raises requirements.
+- `Actus.lock` version 4 records the sha256 of every package. Archives are
+  verified again each time they are used from the cache.
+- `actus vendor` and `--offline` build without a network.
+- `effects` limits what a dependency may do, and `actus publish --package`
+  checks the version step against the interface.
+
+Next: [Testing](/tools/testing/).

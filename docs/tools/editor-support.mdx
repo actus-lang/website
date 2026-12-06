@@ -1,10 +1,10 @@
 ---
 title: Editor support
-description: What editor support Actus 0.3.0 has. The language server, what it knows about a project, how to start it, and how to connect it to an editor.
-order: 16
+description: What editor support Actus 0.4.0 has. The language server, what it knows about a project, how to start it, and how to connect it to an editor.
+order: 17
 ---
 
-This page says what exists in Actus 0.3.0 and what does not. The compiler
+This page says what exists in Actus 0.4.0 and what does not. The compiler
 itself is the language server, so what your editor shows is what the compiler
 knows.
 
@@ -89,6 +89,71 @@ sibling file of the same module without an import, and a verb of another module
 through its import, such as `geometry::area` in `src/main.act`, which takes you
 to the file where `area` is declared. Completion offers the names that are in
 scope at the cursor, and after `geometry::` only the public verbs of the module.
+
+### Names that several modules offer
+
+Two modules can declare a verb, a struct or a constant of one name (see
+[The same name in several modules](/tools/projects-and-modules/#the-same-name-in-several-modules)).
+The server names a declaration by the module that owns it, not by its
+spelling, so the answers stay right when the spelling is the same.
+
+Take the modules `left` and `right`, which both declare a verb `make` and a
+struct `Header`:
+
+- **Hover** on a qualified name shows the declaration with its module. Hover on
+  `left::make` in `erg first: left::Header = left::make(length: abs 1);` gives
+
+  ```text
+  verb left::make(abs length: Int) -> left::Header
+  ```
+
+  and the documentation of that verb. Hover on `left::Header` gives
+  `struct left::Header`. A declaration that has no twin in the package is shown
+  without its module, as before.
+- **Go to definition** on a name that two opened modules offer lists every
+  candidate. In `import { open left, open right };` a call of `make` without a
+  module is [`E1155`](/errors/E1155/), and go to definition on it returns both
+  `make` verbs, the one in `left` and the one in `right`. Hover says the same in
+  words: it starts with "`make` is offered by `left` and `right`; write
+  `left::make` or `right::make`.", and then shows each candidate under its module.
+- **Signature help** inside `left::make(` is the signature of the verb of `left`,
+  also while the call is still being typed:
+
+  ```text
+  left::make(abs length: Int) -> left::Header
+  ```
+
+- **Completion** after a dot offers the fields of the struct, including a struct of
+  another module. After `first.` with `first: left::Header`, the field
+  `length` is offered with the detail `field of left::Header: builtin::Int`.
+  A verb of the module that declares the struct and takes it as `self` is
+  offered too. Actus has no `a.read()` call, because a call names every
+  participant with its role, so the server offers the whole call. If `left`
+  declares `open verb read(abs self: Header) -> Int`, then after `a.` with
+  `a: left::Header` the completion `read` has the detail
+  `left::read(self: abs a, )`, and choosing it writes that text in place of
+  `a.`.
+- **Find references** and **rename** of a name that several modules offer give
+  nothing, because the name does not say which declaration is meant. Qualify the
+  name first.
+
+### Errors in `Actus.toml` and `Actus.lock`
+
+A manifest or a lockfile that cannot be loaded is a failure of the project, not
+of one source file. The server shows it on `Actus.toml` or `Actus.lock`, at the
+first line, with the message and the code that `actus check` prints. For
+example, when a dependency by `path` is not a library, the error is shown on
+`Actus.toml`:
+
+```text
+error[E1800] at 1:1: dependency `board`: the package at `../board` is not a library, so `import board;` has nothing to reach: a dependency names a package as a whole, and a library package opens its modules in its root file (ADR-0140); declare `kind = "library"` in its `[package]` and add the root file `src/lib.act` that opens its modules
+```
+
+When the lockfile no longer matches the manifest, the error is shown on
+`Actus.lock`: `Actus.lock is out of date: it does not match the dependencies in
+Actus.toml; run `actus lock` to update it`. The source files of the project show
+no follow-on error for the same cause, and a file that is not Actus source
+(`Actus.toml`, `Actus.lock`) never gets a syntax error.
 
 ### The ownership memory graph
 

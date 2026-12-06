@@ -1,5 +1,5 @@
 // Generated from the `actus/memoryGraph` and `actus/semanticModel` answers of
-// the Actus language server (actus 0.3.0) for HERO_CODE (the `hero` entry of src/data/landing-examples.json),
+// the Actus language server (actus 0.4.0) for HERO_CODE (the `hero` entry of src/data/landing-examples.json),
 // turned into rows by the model of the VS Code extension
 // (vscode-actus/src/ownership/ownershipGraphModel.ts). Do not edit by hand.
 // Regenerate this file whenever HERO_CODE changes.
