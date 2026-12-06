@@ -1050,6 +1050,18 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
     "summary": "The console has one API: print, println, eprint and eprintln, each taking one labelled value, and flush() (ADR-0084)."
   },
   {
+    "code": "E1155",
+    "title": "ambiguous unqualified name",
+    "category": "modules-rules",
+    "summary": "An unqualified spelling must name one declaration."
+  },
+  {
+    "code": "E1156",
+    "title": "a role is performed for a type twice",
+    "category": "modules-rules",
+    "summary": "A perform is the one definition of how a type takes part in the action of a role: what each verb of the role does to the value that is the participant self."
+  },
+  {
     "code": "E1800",
     "title": "configuration cannot be loaded",
     "category": "strict-toolchain",
@@ -1084,6 +1096,12 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
     "title": "strict build needs a verified LLVM toolchain",
     "category": "strict-toolchain",
     "summary": "actus build --strict with the LLVM back end links the program with the LLVM that the compiler was built against."
+  },
+  {
+    "code": "E1807",
+    "title": "a library has no main verb to run or build",
+    "category": "strict-toolchain",
+    "summary": "A package with kind = \"library\" in Actus.toml is a library (ADR-0140): it holds modules that other packages import, its root is src/lib.act, and it has no entry verb."
   },
   {
     "code": "E1810",

@@ -2,11 +2,6 @@
 #
 # The compiler version is set in ONE place, ACTUS_VERSION below. Change it
 # when the documentation moves to a new Actus release.
-#
-# NOTE: Actus 0.3.0 is not tagged yet. Until the tag v0.3.0 and its release
-# archives exist, the install step fails (the installer cannot download the
-# release). That is expected and is not worked around here; the workflow turns
-# green once the release is published.
 name: Check examples
 
 on:
@@ -18,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  ACTUS_VERSION: "0.3.0"
+  ACTUS_VERSION: "0.4.0"
 
 jobs:
   check-examples:

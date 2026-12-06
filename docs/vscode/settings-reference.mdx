@@ -64,7 +64,7 @@ extension do not pass a target to `actus`: they use the one in `Actus.toml`.
 ## `actus.profile`
 
 The build profile, `debug` or `release`. The extension shows it in the status
-bar and sends it to the language server when it starts. Actus 0.3.0 does not
+bar and sends it to the language server when it starts. Actus 0.4.0 does not
 read it there, so it does not change what the server answers.
 
 The extension passes it to `actus` as `--profile <profile>` in these places:
@@ -98,7 +98,7 @@ See [what the installer does](/vscode/overview-and-installation/#the-toolchain-i
 ## `actus.toolchain.version`
 
 The version that the installer downloads: `"latest"`, which means the newest
-release on GitHub, or an exact version such as `"0.3.0"`. A leading `v` is
+release on GitHub, or an exact version such as `"0.4.0"`. A leading `v` is
 allowed. The setting is read when an install starts, by the automatic
 installation and by **Actus: Install / Update Toolchain**. It does not change a
 compiler that is already installed.

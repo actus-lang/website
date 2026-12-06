@@ -533,6 +533,142 @@ The same holds for the standard library. A child module that calls a
 `std::string` verb needs its own `import std::string;`, even when its parent has
 one. The parent facade opens `c`, so `main` reaches `deep` as `b::deep()`.
 
+## The same name in several modules
+
+Two modules can declare things of one name. A verb, a constant, a struct, an
+enum, a pack and a role each belong to the module that declares them, so
+`left::make` and `right::make` are two verbs, `left::LIMIT` and
+`right::LIMIT` are two constants and `left::Header` and `right::Header` are
+two types. A value of one `Header` is not a value of the other, even when they
+have the same fields.
+
+Two modules `left` and `right` each declare a `Header`, a `LIMIT` and a verb
+`make`:
+
+```actus part project=twins file=src/left/left.act
+"""Facade of the left module."""
+open header;
+```
+
+```actus part project=twins file=src/left/header.act
+"""A header of the left module: a length."""
+open struct Header {
+    """Length of the frame in bytes."""
+    length: Int,
+}
+
+"""Limit of the left module."""
+open const LIMIT: Int = 10;
+
+"""Builds a left header."""
+open verb make(abs length: Int) -> Header {
+    return Header { length: length };
+}
+```
+
+```actus part project=twins file=src/right/right.act
+"""Facade of the right module."""
+open header;
+```
+
+```actus part project=twins file=src/right/header.act
+"""A header of the right module: a length and flags."""
+open struct Header {
+    """Length of the frame in bytes."""
+    length: Int,
+    """Flags of the frame."""
+    flags: Int,
+}
+
+"""Limit of the right module."""
+open const LIMIT: Int = 20;
+
+"""Builds a right header."""
+open verb make(abs length: Int) -> Header {
+    return Header { length: length, flags: 3 };
+}
+```
+
+The program names each one with its module. A plain `import` brings only the
+module name, so nothing is ambiguous:
+
+```actus run project=twins
+import left;
+import right;
+
+"""Builds one header of each module and returns a sum of their parts."""
+verb main() -> Int {
+    erg first: left::Header = left::make(length: abs 1);
+    erg second: right::Header = right::make(length: abs 2);
+    return first.length + second.length + second.flags + left::LIMIT + right::LIMIT;
+}
+```
+
+```bash
+actus run
+```
+
+```text
+process exited with status 36
+```
+
+The two headers are two types. Handing the `Header` of `left` to a binding
+that asks for the `Header` of `right` is a type error:
+
+```actus fails=E1027 project=twins
+import left;
+import right;
+
+"""Gives the header of one module to a binding of the other."""
+verb main() -> Int {
+    erg first: right::Header = left::make(length: abs 1);
+    return first.length;
+}
+```
+
+If you open both modules with `import { open left, open right };`, both offer
+`make`, and a call that does not say which one is [`E1155`](/errors/E1155/).
+The compiler does not choose. It names the two verbs and the spellings that
+settle it:
+
+```actus fails=E1155 project=twins
+import { open left, open right };
+
+"""Calls make without saying which module it comes from."""
+verb main() -> Int {
+    erg first = make(length: abs 1);
+    return 0;
+}
+```
+
+```bash
+actus check
+```
+
+```text
+/home/you/twins/src/main.act: error[E1155] at 5:17: `make` is ambiguous in the program: it names the declarations of `left` and `right`; write `left::make` or `right::make` for the one you mean, because an unqualified name must name one declaration
+For more information about an error, run `actus explain E1155`.
+```
+
+The rule is the same for a struct, an enum, a pack, a constant and a role
+written without a module. Two things are worth knowing:
+
+- Only the unqualified use is an error. Having both offers is fine, and
+  `left::LIMIT` beside `right::LIMIT` always works.
+- A verb that the program declares itself is one of the candidates, and it
+  never hides the verb of an opened module. Beside a plain `import left;` the
+  program's own `make` is the only `make` in scope.
+
+A constant that a type names is the constant of the module that writes it. The
+capacity of an `Array[Int, SLOTS]` in a struct of module `holder` is the `SLOTS`
+of `holder`, whatever other `SLOTS` the program declares.
+
+The same rule holds across packages. Two packages that both have a module
+`frames` with a verb `size` give `wire_home::size` and `wire_work::size`, and the
+local name of a dependency (its key in `[dependencies]`) names the package as a
+whole. The names in the compiled program do not contain that local name, so
+renaming a dependency changes no symbol.
+
 ## The standard library
 
 The standard library is a set of modules whose names start with `std::`. You
@@ -576,7 +712,7 @@ so it returns a `Result`, and the program takes it apart with `case`, as in
 [Errors: Result and Option](/language/errors/). The console calls, such as
 `println`, are part of the language and need no import.
 
-Among the standard modules of Actus 0.3.0 are `std::io`, `std::fs`,
+Among the standard modules of Actus 0.4.0 are `std::io`, `std::fs`,
 `std::path`, `std::process`, `std::string` and `std::time`. They need
 `runtime = "std"`. The page [Printing and input/output](/language/printing-and-io/)
 shows how to read a line with `std::io`.
@@ -603,37 +739,83 @@ change:
 ## Use another package
 
 A package can use code from another package that is on your disk. Say you
-have a second project, `mathkit`, next to `shapes`. A package puts its modules
-in a folder named after the package. So `mathkit` has these files:
+have a second project, `mathkit`, next to `shapes`. A package that others
+import is a library. It says so in its `Actus.toml` with `kind = "library"`,
+it has no `main` verb, and its root file is `src/lib.act` instead of
+`src/main.act`. The root file only lists the modules the package offers.
+`actus new mathkit --lib` creates such a package, and the option may come
+before or after the name. After you replace its example module with a module
+`ops`, `mathkit` has these files:
 
 ```text
 mathkit/
 ├── Actus.toml
 └── src/
-    └── mathkit/
-        └── ops/
-            ├── basic.act
-            └── ops.act
+    ├── lib.act
+    └── ops/
+        ├── basic.act
+        └── ops.act
 ```
 
-`ops.act` is the facade and contains `open basic;`. `basic.act` has one public
-verb:
+The modules of a library sit directly in `src/`. The folder is `src/ops/`,
+not `src/mathkit/ops/`: the name of the package is not a folder. The
+`Actus.toml` of `mathkit` has `kind = "library"` and no `entry`:
+
+```toml
+[package]
+name = "mathkit"
+version = "0.1.0"
+edition = "alpha"
+kind = "library"
+
+[build]
+target = "host"
+profile = "debug"
+runtime = "std"
+```
+
+`lib.act` opens the module, and `ops.act`, the facade of the module,
+contains `open basic;`:
 
 ```actus fragment
+"""
+Root of the library: it opens the modules the library exports.
+"""
+
+"""Re-export the arithmetic helpers."""
+open ops;
+```
+
+`basic.act` has one public verb:
+
+```actus fragment
+"""
+Multiplies a number by three.
+
+Inputs: `value` is observed; the caller keeps it unchanged.
+Outputs: three times `value`.
+Errors: none.
+Side effects: none.
+"""
 open verb triple(abs value: Int) -> Int {
     return value * 3;
 }
 ```
 
+A library cannot run. `actus run` and `actus build` in `mathkit` stop with
+[`E1807`](/errors/E1807/). `actus check` and `actus test` work as in any
+project.
+
 In the `Actus.toml` of the project that wants to use it, add a
-`[dependencies]` part with the path:
+`[dependencies]` part with the path. The path must lead to a library package:
 
 ```toml
 [dependencies]
 mathkit = { path = "../mathkit" }
 ```
 
-Then import the module as `mathkit::ops`:
+The key, here `mathkit`, is the name of the package as a whole, the way `std`
+is. It must be a valid module name. Then import the module as `mathkit::ops`:
 
 ```actus fragment
 import mathkit::ops;
@@ -644,8 +826,18 @@ verb main() {
 }
 ```
 
+`import mathkit;` reaches the package itself, and the same verb is then
+`mathkit::triple(...)`, because `lib.act` opens `ops` and so offers its verbs.
+A path package that is not a library is refused on `Actus.toml` with
+[`E1800`](/errors/E1800/), and the message says to add `kind = "library"` and
+a root file `src/lib.act`. The standard library needs no entry here:
+`runtime = "std"` already gives you `std::<module>`.
+
 The first `actus check` or `actus run` after you edit `[dependencies]` stops
 and asks you to update the lock file. The next section explains it.
+
+Packages can also come from a registry instead of a folder. That is the
+subject of [Packages and the registry](/tools/packages-and-registry/).
 
 ## Actus.lock
 
@@ -656,28 +848,30 @@ build depends on: the runtime and every package in `[dependencies]`. For a new
 project it is short:
 
 ```text
-lockfile_version = 3
+lockfile_version = 4
 runtime = "std"
 runtime_version = "0.1.0"
-runtime_checksum = "5519105f540d259c"
+runtime_checksum = "sha256:8ce4cc8e1e0432317f51e7232cf4cf27a78598cd6750f22998d0652bfb4666e5"
 package = []
 ```
 
-After the `mathkit` dependency is added, it also lists the package with a
-checksum of its files:
+Every checksum is `sha256:` followed by 64 hexadecimal digits, and the file
+carries `lockfile_version = 4`. A lock file with another version is out of
+date, and `actus lock` writes a new one. After the `mathkit` dependency is
+added, the lock file also lists the package with a checksum of its files:
 
 ```text
-lockfile_version = 3
+lockfile_version = 4
 runtime = "std"
 runtime_version = "0.1.0"
-runtime_checksum = "5519105f540d259c"
+runtime_checksum = "sha256:8ce4cc8e1e0432317f51e7232cf4cf27a78598cd6750f22998d0652bfb4666e5"
 
 [[package]]
 name = "mathkit"
 version = "0.1.0"
 source = "path"
 path = "../mathkit"
-checksum = "59848c64185c3065"
+checksum = "sha256:5cdf1ec58a87d257360bb390a7f434460904db7314200c2442fcb3665cca4260"
 ```
 
 `check`, `build`, `run`, `test` and `watch` never write the file. When it is
@@ -730,7 +924,8 @@ writes a correct one.
 - `import name;` gives you `name::verb(...)`. `open unit` keeps a file inside
   the module.
 - `std::` modules need `runtime = "std"`.
-- `[dependencies]` with a `path` uses a package on your disk.
+- `[dependencies]` with a `path` uses a library package on your disk, and
+  its key names the package as a whole. `actus new --lib` creates one.
 - `actus lock` updates `Actus.lock` when it is out of date.
 
 Next: [Testing](/tools/testing/).
