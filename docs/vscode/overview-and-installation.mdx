@@ -82,6 +82,18 @@ By default, VS Code updates the extension when a new version is published.
 
 <Screenshot src="/screenshots/extension-marketplace.png" alt="Actus Language Support in the Extensions view of VS Code: the search for Actus on the right, and the page of the extension with its Install button and the identifier actus-lang.vscode-actus." />
 
+### Install from Open VSX
+
+Editors that are built from the VS Code sources but read their extensions from
+the [Open VSX Registry](https://open-vsx.org/extension/actus-lang/vscode-actus),
+such as VSCodium, find the same extension there, under the same identifier
+`actus-lang.vscode-actus` and the verified namespace `actus-lang`. Search for
+`Actus` in the Extensions view of the editor, or, in VSCodium, run:
+
+```bash
+codium --install-extension actus-lang.vscode-actus
+```
+
 ### Install from a VSIX file
 
 Each release of the extension repository,
@@ -244,8 +256,8 @@ Actions does it by hand.
 
 - The extension adds an installer, the ownership panel, tests, tasks and a
   status bar to the language server of the compiler.
-- It installs from the Visual Studio Marketplace as `actus-lang.vscode-actus`,
-  or from a VSIX file. It needs a trusted workspace.
+- It installs from the Visual Studio Marketplace or the Open VSX Registry as
+  `actus-lang.vscode-actus`, or from a VSIX file. It needs a trusted workspace.
 - It looks for the compiler in a fixed order, and with the default setting it
   downloads, checks and installs it when it is missing.
 - The installer uses the same folder as the install script.
