@@ -87,18 +87,18 @@ unpacks the archive, runs the compiler once to make sure it works, and makes
 it the current version.
 
 On Linux the end of the output looks like this. The four lines from
-`actus 0.4.0` to `backends` are the real output of the Actus 0.4.0 compiler.
+`actus 0.5.0` to `backends` are the real output of the Actus 0.5.0 compiler.
 The first and the last two lines show how the installer reports; the paths
 depend on your home directory.
 
 ```text
-Installing Actus 0.4.0 (x86_64-unknown-linux-gnu)
-actus 0.4.0 (391830c019f3)
+Installing Actus 0.5.0 (x86_64-unknown-linux-gnu)
+actus 0.5.0 (dc3148efafff)
 llvm 23.1.2 verified llvm-23.1.2-actus-2 sha256:3dfe69ed3a2f1cb86e65c417ead3552d6dae6350b70947c3c35ff47cc0adfddc
 host x86_64-unknown-linux-gnu
 backends llvm, cranelift
 
-Actus 0.4.0 is installed in /home/you/.actus/toolchains/actus-0.4.0-x86_64-unknown-linux-gnu
+Actus 0.5.0 is installed in /home/you/.actus/toolchains/actus-0.5.0-x86_64-unknown-linux-gnu
 Open a new terminal, or run: . "/home/you/.actus/env"
 ```
 
@@ -129,22 +129,22 @@ fish, and `~/.profile` for other shells.
 The `ACTUS_HOME` environment variable sets the install folder in the same
 way as `--prefix`.
 
-To install a specific version, for example 0.4.0, pass the option after
+To install a specific version, for example 0.5.0, pass the option after
 `sh -s --`. On Windows, run the script as a script block so that you can give
 it parameters:
 
 <CodeTabs syncKey="os">
 
 ```bash title="Linux"
-curl -fsSL https://actus-lang.org/install.sh | sh -s -- --version 0.4.0
+curl -fsSL https://actus-lang.org/install.sh | sh -s -- --version 0.5.0
 ```
 
 ```bash title="macOS"
-curl -fsSL https://actus-lang.org/install.sh | sh -s -- --version 0.4.0
+curl -fsSL https://actus-lang.org/install.sh | sh -s -- --version 0.5.0
 ```
 
 ```powershell title="Windows"
-& ([scriptblock]::Create((irm https://actus-lang.org/install.ps1))) -Version 0.4.0
+& ([scriptblock]::Create((irm https://actus-lang.org/install.ps1))) -Version 0.5.0
 ```
 
 </CodeTabs>
@@ -158,7 +158,7 @@ actus --version
 ```
 
 ```text
-actus 0.4.0 (391830c019f3)
+actus 0.5.0 (dc3148efafff)
 llvm 23.1.2 verified llvm-23.1.2-actus-2 sha256:3dfe69ed3a2f1cb86e65c417ead3552d6dae6350b70947c3c35ff47cc0adfddc
 host x86_64-unknown-linux-gnu
 backends llvm, cranelift
@@ -179,14 +179,14 @@ Now continue with your [first program](/getting-started/first-program/).
 ## Install by hand
 
 You can also download a release yourself. Releases are on
-[GitHub](https://github.com/actus-lang/actus/releases). For version 0.4.0
+[GitHub](https://github.com/actus-lang/actus/releases). For version 0.5.0
 the archives are:
 
 | System                 | Archive                                      |
 | ---------------------- | -------------------------------------------- |
-| Linux x86-64           | `actus-0.4.0-x86_64-unknown-linux-gnu.tar.xz` |
-| macOS arm64            | `actus-0.4.0-aarch64-apple-darwin.tar.xz`    |
-| Windows x86-64         | `actus-0.4.0-x86_64-pc-windows-msvc.zip`     |
+| Linux x86-64           | `actus-0.5.0-x86_64-unknown-linux-gnu.tar.xz` |
+| macOS arm64            | `actus-0.5.0-aarch64-apple-darwin.tar.xz`    |
+| Windows x86-64         | `actus-0.5.0-x86_64-pc-windows-msvc.zip`     |
 
 Each release also has a `SHA256SUMS` file. It lists a checksum for every
 file of the release. The release holds a few more files than the three
@@ -198,15 +198,15 @@ archives, such as debug symbols, which you do not need.
    <CodeTabs syncKey="os">
 
    ```text title="Linux"
-   https://github.com/actus-lang/actus/releases/download/v0.4.0/actus-0.4.0-x86_64-unknown-linux-gnu.tar.xz
+   https://github.com/actus-lang/actus/releases/download/v0.5.0/actus-0.5.0-x86_64-unknown-linux-gnu.tar.xz
    ```
 
    ```text title="macOS"
-   https://github.com/actus-lang/actus/releases/download/v0.4.0/actus-0.4.0-aarch64-apple-darwin.tar.xz
+   https://github.com/actus-lang/actus/releases/download/v0.5.0/actus-0.5.0-aarch64-apple-darwin.tar.xz
    ```
 
    ```text title="Windows"
-   https://github.com/actus-lang/actus/releases/download/v0.4.0/actus-0.4.0-x86_64-pc-windows-msvc.zip
+   https://github.com/actus-lang/actus/releases/download/v0.5.0/actus-0.5.0-x86_64-pc-windows-msvc.zip
    ```
 
    </CodeTabs>
@@ -235,7 +235,7 @@ archives, such as debug symbols, which you do not need.
    On Linux the result looks like this:
 
    ```text
-   actus-0.4.0-x86_64-unknown-linux-gnu.tar.xz: OK
+   actus-0.5.0-x86_64-unknown-linux-gnu.tar.xz: OK
    ```
 
 3. Unpack it. On Windows you can also unzip the file in Explorer:
@@ -243,15 +243,15 @@ archives, such as debug symbols, which you do not need.
    <CodeTabs syncKey="os">
 
    ```bash title="Linux"
-   tar -xJf actus-0.4.0-x86_64-unknown-linux-gnu.tar.xz
+   tar -xJf actus-0.5.0-x86_64-unknown-linux-gnu.tar.xz
    ```
 
    ```bash title="macOS"
-   tar -xJf actus-0.4.0-aarch64-apple-darwin.tar.xz
+   tar -xJf actus-0.5.0-aarch64-apple-darwin.tar.xz
    ```
 
    ```powershell title="Windows"
-   Expand-Archive -Path actus-0.4.0-x86_64-pc-windows-msvc.zip -DestinationPath .
+   Expand-Archive -Path actus-0.5.0-x86_64-pc-windows-msvc.zip -DestinationPath .
    ```
 
    </CodeTabs>
