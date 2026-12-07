@@ -1,6 +1,6 @@
 ---
 title: Packages and the registry
-description: Libraries and programs, packages named owner/name, dependencies from a registry or a folder, version requirements, Actus.lock, the cache, vendoring, effects and publishing.
+description: Libraries and programs, packages named owner/name, dependencies from a registry or a folder, version requirements, Actus.lock, the cache, vendoring, effects, signing in and publishing.
 order: 13
 ---
 
@@ -9,9 +9,11 @@ version and a manifest, `Actus.toml`. A package is either a **program**, which
 runs, or a **library**, which other packages import. A package can depend on a
 local library by `path`, or on a published library from a registry.
 
-The examples on this page were run with Actus 0.5.0 against a registry that is a
-folder on disk (`file://`), so they need no network. The paths in the messages
-are shortened to `/work/...`.
+The examples on this page were run with Actus 0.6.0 against a registry that is a
+folder on disk (`file://`), so they need no network, except the sections on
+signing in and publishing with one command, which show a real publication to
+the registry `https://packages.actus-lang.org`. The paths in the messages are
+shortened to `/work/...`.
 
 ## Libraries and programs
 
@@ -489,14 +491,23 @@ import. Set `kind = "library"` and make `src/lib.act` open the modules that the
 package exports.
 
 ```text
-actus publish --package <owner>/<name> [--to <registry>] [--out <dir>] [--offline] [path]
+actus publish --package <owner>/<name> [--to <registry>] [--no-wait] [path]
+actus publish --package <owner>/<name> [--to <registry>] --out <dir> [--offline] [path]
 ```
 
-`actus publish --package` uploads nothing. It runs the gates below and writes the
-files of a pull request to the index repository: `index/<owner>/<name>` with the
-new line, `owners/<owner>` and the archive. `--to` is a registry base URL or the
-name of an entry of `[registries]`. `--out` is the output folder, by default
-`target/actus-publish/<owner>-<name>/<version>`.
+`actus publish --package` runs the gates below. Then it does one of two things:
+
+- Without `--out` it sends the publication to the service of the registry and
+  waits until it is published. See
+  [Publishing with one command](#publishing-with-one-command).
+- With `--out` it writes the files of a pull request to the index repository
+  into that folder and sends nothing. See
+  [Publishing without a service](#publishing-without-a-service).
+
+`--to` is a registry base URL or the name of an entry of `[registries]`; without
+it the default registry is used. `--no-wait` returns as soon as the service has
+accepted the publication. `--offline` is refused without `--out`, because
+publishing needs the network.
 
 The gates run in order, and the first one that fails stops the publication with
 its name and its reason, before anything is written. The gates `package kind`
@@ -512,10 +523,93 @@ and `source` run before the registry is read.
 | `registry` | `config.json`, the index file of the package and `owners/<owner>` can be read. |
 | `version` | The version is not published yet. A published version is never changed. |
 | `look-alike name` | The name is not equal, without `_`, to another name of the owner. |
-| `output` | `--out` is not inside the package. |
+| `output` | `--out` is not inside the package, except below `target`. |
 | `check --strict` | `actus check --strict` passes from `src/lib.act`, including the documentation rule `E1840`. |
 | `test --strict` | `actus test --strict` passes. |
 | `interface` | The version step is large enough for the changes. |
+
+### Signing in
+
+```text
+actus login [--registry <name or URL>]
+actus logout [--registry <name or URL>]
+```
+
+Publishing to the service of a registry needs a sign-in with GitHub, once per
+machine. `actus login` prints a code and the address
+`https://github.com/login/device`:
+
+```text
+$ actus login
+2D6F-8E27
+https://github.com/login/device
+signed in to https://packages.actus-lang.org as magradze
+```
+
+Open the address in a browser, enter the code and confirm it. `actus login`
+waits until you do, then prints the last line. It sends the GitHub token it
+received once to the service, which answers with a registry token of its own.
+Only the registry token is kept, in `credentials.toml` of the Actus home folder
+(`~/.actus`, or `ACTUS_HOME`). The file is readable by you only. The GitHub
+token is never written. A registry token expires after 90 days; then
+`actus publish` asks you to run `actus login` again.
+
+`actus logout` revokes the registry token at the service and removes it from
+`credentials.toml`:
+
+```text
+$ actus logout
+signed out of https://packages.actus-lang.org
+```
+
+`--registry` is a registry base URL or the name of an entry of `[registries]` in
+the `Actus.toml` of the current folder. A registry whose `config.json` has no
+`service` cannot be signed in to.
+
+### Publishing with one command
+
+Tag the commit you publish with `v<version>` and push the commit and the tag
+(see [The repository and the commit](#the-repository-and-the-commit)). Then:
+
+```text
+$ actus publish --package magradze/greeting
+accepted magradze/greeting 0.1.3: publication 9, https://github.com/actus-lang/registry-index/pull/9
+published magradze/greeting 0.1.3: https://packages.actus-lang.org/archives/magradze/greeting/0.1.3.tar
+```
+
+The command runs the gates and sends the index line and the provenance record to
+the service of the registry, with the registry token of `actus login`. The
+archive is not sent: the registry builds its own from your commit. The service
+opens a pull request to the index repository, the check of that repository
+builds the package again and compares it, and the pull request merges itself
+when the check passes. The first line is printed when the service has accepted
+the publication.
+
+Then `actus publish` asks the service every 5 seconds, for at most 20 minutes,
+and prints the outcome:
+
+- `published <owner>/<name> <version>: <url>`, exit status 0: the archive answers
+  at its address.
+- `refused <owner>/<name> <version>`, then one line `<code>: <message>` for each
+  finding of the check, exit status 1.
+- `still running (<state>): <url>`, exit status 1, when 20 minutes have passed.
+  `<url>` is the pull request; the publication may still finish.
+
+The service can also refuse at once, for example when the version is already
+published or the signed-in account does not own the package. The message carries
+the code and the text of the service. A registry without a `service` cannot be
+published to directly, and the command says so and names `--out`.
+
+### From GitHub Actions
+
+A workflow can publish without a stored secret (trusted publishing). The step
+`actus-lang/registry/actions/publish` asks GitHub for an OpenID Connect token for
+the repository the workflow runs in and sends the publication with it, instead
+of a registry token. The service accepts it only when that repository is the
+source of the package and its owner owns the package. The job needs the
+permission `id-token: write`, and its Actus must be the version that the
+registry builds with (`compiler` in `config.json`); the action checks this
+first.
 
 ### The repository and the commit
 
@@ -602,14 +696,21 @@ error: publication refused at the gate `interface`: work/wire 1.0.2 changes the 
   verb frames::is_empty: added
 ```
 
-Published as 1.1.0 the same change passes. When every gate passes, the command
-prints the checksums and the index line and lists the files it wrote:
+Published as 1.1.0 the same change passes.
+
+### Publishing without a service
+
+With `--out <folder>` nothing is sent. This is how you publish to a registry that
+has no service, such as a folder on disk, and how you look at a publication
+before you send it. When every gate passes, the command prints the checksums and
+the index line and lists the files it wrote:
 
 ```text
+$ actus publish --package work/wire --to file:///work/registry --out target/actus-publish/work-wire/1.1.0
 prepared work/wire 1.1.0 for the index
 archive checksum: sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28
 interface hash: sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e
-index line: {"compiler":"0.5.0","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28","version":"1.1.0","yanked":false}
+index line: {"compiler":"0.6.0","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28","version":"1.1.0","yanked":false}
 directory: /work/wire/target/actus-publish/work-wire/1.1.0
   index/work/wire
   owners/work
@@ -618,8 +719,9 @@ directory: /work/wire/target/actus-publish/work-wire/1.1.0
 copy these files to the index repository and open a pull request
 ```
 
-The command prepares the files of the pull request. It does not upload anything,
-and it does not change a registry.
+With `--out` the command prepares the files of the pull request. It does not
+upload anything, and it does not change a registry. There is no default folder:
+without `--out` the command publishes through the service.
 
 The file `provenance/<owner>/<name>/<version>.json` records where the version
 was built from. It is one line of JSON with the keys `commit`, `directory`,
@@ -661,10 +763,12 @@ owners/<owner>
 
 `config.json` is a JSON object with one required field, `dl`, the download
 template of archives. It is an `https://` or `file://` URL with `{owner}`,
-`{name}` and `{version}` in it:
+`{name}` and `{version}` in it. The optional field `service` is the `https://`
+address of the publishing service, which `actus login` and `actus publish` use,
+and `compiler` names the Actus version the registry builds with:
 
 ```json
-{"dl": "https://packages.example.com/archives/{owner}/{name}/{version}.tar"}
+{"compiler": "0.6.0", "dl": "https://packages.example.com/archives/{owner}/{name}/{version}.tar", "service": "https://registry.example.com"}
 ```
 
 `index/<owner>/<name>` has one JSON object per line, one for each published
@@ -689,5 +793,8 @@ static registry cannot list a folder. To serve a copy, copy the files, change
 - `actus vendor` and `--offline` build without a network.
 - `effects` limits what a dependency may do, and `actus publish --package`
   checks the version step against the interface.
+- `actus login` signs in with GitHub once. `actus publish --package` then
+  publishes with one command; `--out` writes the files instead and sends
+  nothing.
 
 Next: [Testing](/tools/testing/).
