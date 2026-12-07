@@ -9,7 +9,7 @@ version and a manifest, `Actus.toml`. A package is either a **program**, which
 runs, or a **library**, which other packages import. A package can depend on a
 local library by `path`, or on a published library from a registry.
 
-The examples on this page were run with Actus 0.4.0 against a registry that is a
+The examples on this page were run with Actus 0.5.0 against a registry that is a
 folder on disk (`file://`), so they need no network. The paths in the messages
 are shortened to `/work/...`.
 
@@ -499,14 +499,16 @@ name of an entry of `[registries]`. `--out` is the output folder, by default
 `target/actus-publish/<owner>-<name>/<version>`.
 
 The gates run in order, and the first one that fails stops the publication with
-its name and its reason, before anything is written.
+its name and its reason, before anything is written. The gates `package kind`
+and `source` run before the registry is read.
 
 | Gate | What it requires |
 |---|---|
 | `package name` | `--package` is a valid `<owner>/<name>`, not the owner `actus` and not the names `std` and `core`, and the manifest names the same package. |
-| `manifest` | The manifest is read. A git source is refused. |
+| `manifest` | The manifest is read. A git source is refused. `[package] repository` is written. |
 | `package kind` | `kind = "library"`. |
 | `path dependency` | No `path` dependency, because nobody else can resolve it. |
+| `source` | The package is in a git work tree with a commit, and every file the archive holds is committed and unchanged. |
 | `registry` | `config.json`, the index file of the package and `owners/<owner>` can be read. |
 | `version` | The version is not published yet. A published version is never changed. |
 | `look-alike name` | The name is not equal, without `_`, to another name of the owner. |
@@ -514,6 +516,43 @@ its name and its reason, before anything is written.
 | `check --strict` | `actus check --strict` passes from `src/lib.act`, including the documentation rule `E1840`. |
 | `test --strict` | `actus test --strict` passes. |
 | `interface` | The version step is large enough for the changes. |
+
+### The repository and the commit
+
+A package that is published names its source in `Actus.toml`:
+
+```toml
+[package]
+name = "wire"
+version = "1.0.0"
+kind = "library"
+repository = "https://github.com/work/wire"
+```
+
+`repository` is exactly `https://github.com/<account>/<repository>`: no trailing
+`/`, no `.git`, no query and no fragment. Any other form is
+[`E1800`](/errors/E1800/). The key is optional for every other command, and
+`actus publish --package` needs it:
+
+```text
+error: publication refused at the gate `manifest`: `[package] repository` is needed to publish to a remote registry, so the registry can build the package from its source; add `repository = "https://github.com/<account>/<repository>"` to Actus.toml
+```
+
+The registry builds the package again from the commit that you publish. So the
+package has to be inside a git work tree with a commit, and the files that the
+archive holds have to be committed and equal to `HEAD`. A file that is untracked,
+ignored by git, or changed since the commit stops the publication at the gate
+`source`, and the message lists the files:
+
+```text
+error: publication refused at the gate `source`: the archive holds files that are untracked, ignored or changed since the commit, so the registry could not build the same archive from it; commit them or remove them: src/numbers/extra.act, src/numbers/increment.act
+```
+
+A file that the archive does not hold, such as a note at the package root, may
+change freely. There is no option to skip this gate.
+
+The directory of the package inside the repository is not written in the
+manifest. `actus publish` reads it from git.
 
 ### The interface and the version step
 
@@ -568,15 +607,34 @@ prints the checksums and the index line and lists the files it wrote:
 
 ```text
 prepared work/wire 1.1.0 for the index
-archive checksum: sha256:5559218a47b31986b3dfb8726e658027c11a239903712345ff29f440dd143c78
+archive checksum: sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28
 interface hash: sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e
-index line: {"compiler":"0.4.0","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:5559218a47b31986b3dfb8726e658027c11a239903712345ff29f440dd143c78","version":"1.1.0","yanked":false}
+index line: {"compiler":"0.5.0","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28","version":"1.1.0","yanked":false}
 directory: /work/wire/target/actus-publish/work-wire/1.1.0
   index/work/wire
   owners/work
   archives/work/wire/1.1.0.tar
+  provenance/work/wire/1.1.0.json
 copy these files to the index repository and open a pull request
 ```
+
+The command prepares the files of the pull request. It does not upload anything,
+and it does not change a registry.
+
+The file `provenance/<owner>/<name>/<version>.json` records where the version
+was built from. It is one line of JSON with the keys `commit`, `directory`,
+`repository` and `tag`, in this order:
+
+```json
+{"commit":"44370f98350db96aee2ee6b4eda8453d461845c2","directory":"","repository":"https://github.com/work/wire","tag":"v1.1.0"}
+```
+
+`commit` is the commit of `HEAD`. `directory` is the directory of the package
+relative to the root of the work tree, with `/` separators, and it is empty when
+the package is at the root. The tag is `v<version>` at the root and
+`<directory>/v<version>` below it, for example `libs/wire/v1.0.0` for a package
+in `libs/wire`. The registry trusts the commit, not the tag, because a tag can be
+moved.
 
 The archive is deterministic: the files are sorted and the headers are fixed, so
 the same sources give the same archive and the same line. It holds only

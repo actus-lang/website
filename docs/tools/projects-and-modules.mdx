@@ -74,6 +74,9 @@ The `[package]` part says what the project is:
 | `entry`        | the verb where the program starts.                                   |
 | `source_root`  | the folder with your code. The default is `src`.                     |
 | `source_limits` | `"limitless"` turns off the size limits of `--strict`. See [Everyday commands](/tools/everyday-commands/#strict-checking). |
+| `kind` | `program` (the default) or `library`. See [Packages and the registry](/tools/packages-and-registry/). |
+| `minimum_compiler` | the lowest compiler version that builds the package. Written to the registry index when you publish. |
+| `repository` | the source repository of the package, exactly `https://github.com/<account>/<repository>`. `actus publish --package` needs it. See [Packages and the registry](/tools/packages-and-registry/#the-repository-and-the-commit). |
 
 The `[build]` part says how to build it:
 
@@ -104,7 +107,7 @@ actus check
 ```
 
 ```text
-/home/you/shapes/Actus.toml: error[E1800] at 6:1: cannot parse the manifest: unknown field `foo`, expected one of `name`, `version`, `edition`, `entry`, `source_root`, `source_limits`, `dependencies`
+/home/you/shapes/Actus.toml: error[E1800] at 6:1: cannot parse the manifest: unknown field `foo`, expected one of `name`, `version`, `edition`, `entry`, `kind`, `source_root`, `source_limits`, `minimum_compiler`, `repository`, `dependencies`
 ```
 
 The message names the file, and the line and column of the key that is wrong.
@@ -712,7 +715,7 @@ so it returns a `Result`, and the program takes it apart with `case`, as in
 [Errors: Result and Option](/language/errors/). The console calls, such as
 `println`, are part of the language and need no import.
 
-Among the standard modules of Actus 0.4.0 are `std::io`, `std::fs`,
+Among the standard modules of Actus 0.5.0 are `std::io`, `std::fs`,
 `std::path`, `std::process`, `std::string` and `std::time`. They need
 `runtime = "std"`. The page [Printing and input/output](/language/printing-and-io/)
 shows how to read a line with `std::io`.

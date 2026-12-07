@@ -1044,12 +1044,6 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
     "summary": "A call name(self: ROLE x, ...) names the verb or role method called by its name and by the type of the self argument (REQ-TYPE-0012)."
   },
   {
-    "code": "E1154",
-    "title": "call of a console verb that `std::io` no longer declares",
-    "category": "modules-rules",
-    "summary": "The console has one API: print, println, eprint and eprintln, each taking one labelled value, and flush() (ADR-0084)."
-  },
-  {
     "code": "E1155",
     "title": "ambiguous unqualified name",
     "category": "modules-rules",
