@@ -1,3 +1,5 @@
+import { HD_STICKERS } from "./hd-manifest";
+
 const stickerModules = import.meta.glob<string>(
   "../../assets/stickers/*.{png,webp,svg}",
   { eager: true, import: "default" },
@@ -6,7 +8,10 @@ const stickerModules = import.meta.glob<string>(
 export interface MascotStickerAsset {
   id: string;
   src: string;
+  downloadSrc: string;
   label: string;
+  hdWidth?: number;
+  hdHeight?: number;
 }
 
 export const MASCOT_STICKERS: MascotStickerAsset[] = Object.entries(stickerModules)
@@ -14,7 +19,15 @@ export const MASCOT_STICKERS: MascotStickerAsset[] = Object.entries(stickerModul
   .map(([filePath, src]) => {
     const fileName = filePath.split("/").pop()?.replace(/\.[^.]+$/, "") ?? "mascot";
     const label = fileName.replace(/[-_]+/g, " ");
-    return { id: fileName, src, label };
+    const hd = HD_STICKERS[fileName];
+    return {
+      id: fileName,
+      src,
+      downloadSrc: hd?.url ?? src,
+      label,
+      hdWidth: hd?.width,
+      hdHeight: hd?.height,
+    };
   });
 
 const ANGLES = [-16, -10, -5, 0, 5, 10, 16];
