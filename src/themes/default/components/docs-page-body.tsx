@@ -5,6 +5,7 @@ import { DocsPager } from "../content/pager";
 import { DocsTableOfContents } from "../content/table-of-contents";
 import { DocsMobileTableOfContents } from "../navigation/mobile-table-of-contents";
 import { SidebarPromo } from "./sidebar-promo";
+import { MascotSticker } from "../../../components/mascot";
 import type { BreadcrumbItemData } from "@nikala-ui/folio";
 import type { PageData, TocItem } from "@nikala-ui/folio";
 
@@ -23,6 +24,7 @@ export interface DocsPageBodyProps {
 export const DocsPageBody: Component<DocsPageBodyProps> = (props) => (
   <Container as="main" size="2xl" class="min-w-0 w-full max-w-[96rem] flex-1 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_16rem] items-start gap-4 sm:gap-8 py-6 sm:py-8">
     <Container as="article" size="full" class="min-w-0 max-w-none mx-0 px-0 sm:px-4 w-full">
+      <MascotSticker pageUrl={props.currentPage?.url} />
       <Show when={props.breadcrumbs && props.breadcrumbs.length > 0}>
         <DocsBreadcrumbs items={props.breadcrumbs!} class="mb-6" />
       </Show>
