@@ -1,6 +1,6 @@
 ---
 title: Packages and the registry
-description: Libraries and programs, packages named owner/name, dependencies from a registry or a folder, version requirements, Actus.lock, the cache, vendoring, effects, signing in and publishing.
+description: Libraries and programs, packages named owner/name, dependencies from a registry or a folder, version requirements, Actus.lock, the cache, vendoring, effects, signing in, publishing, finding and yanking.
 order: 13
 ---
 
@@ -9,7 +9,7 @@ version and a manifest, `Actus.toml`. A package is either a **program**, which
 runs, or a **library**, which other packages import. A package can depend on a
 local library by `path`, or on a published library from a registry.
 
-The examples on this page were run with Actus 0.6.1 against a registry that is a
+The examples on this page were run with Actus 0.7.0 against a registry that is a
 folder on disk (`file://`), so they need no network, except the sections on
 signing in and publishing with one command, which show a real publication to
 the registry `https://packages.actus-lang.org`. The paths in the messages are
@@ -495,6 +495,26 @@ actus publish --package <owner>/<name> [--to <registry>] [--no-wait] [path]
 actus publish --package <owner>/<name> [--to <registry>] --out <dir> [--offline] [path]
 ```
 
+### Describing the package
+
+`description` in `[package]` is one line that says what the package is for. It
+is optional, and it has 1 to 200 characters.
+
+```toml
+[package]
+name = "wire"
+version = "1.1.0"
+kind = "library"
+repository = "https://github.com/work/wire"
+description = "Reads and writes wire frames."
+minimum_compiler = "0.7.0"
+```
+
+`actus publish --package` writes the description to the index line, and
+`actus search` and `actus info` show it (see [Finding a package](#finding-a-package)).
+A compiler older than 0.7.0 does not know the key, so a package that has a
+`description` needs `minimum_compiler = "0.7.0"`.
+
 `actus publish --package` runs the gates below. Then it does one of two things:
 
 - Without `--out` it sends the publication to the service of the registry and
@@ -561,6 +581,19 @@ token is never written. A registry token expires after 90 days; then
 $ actus logout
 signed out of https://packages.actus-lang.org
 ```
+
+`actus whoami` shows whom the stored sign-in belongs to and until when it is
+valid. It reads `credentials.toml` only, so it needs no network and never
+prints the token:
+
+```text
+$ actus whoami
+magradze (github:18044348) on https://packages.actus-lang.org, valid until 2027-03-07
+```
+
+An expired sign-in prints `expired on <date>` in place of `valid until <date>`.
+Without a stored sign-in the command prints `not signed in to <registry>` and
+exits with status 1, so a script can test it.
 
 `--registry` is a registry base URL or the name of an entry of `[registries]` in
 the `Actus.toml` of the current folder. A registry whose `config.json` has no
@@ -710,7 +743,7 @@ $ actus publish --package work/wire --to file:///work/registry --out target/actu
 prepared work/wire 1.1.0 for the index
 archive checksum: sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28
 interface hash: sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e
-index line: {"compiler":"0.6.1","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28","version":"1.1.0","yanked":false}
+index line: {"compiler":"0.7.0","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28","version":"1.1.0","yanked":false}
 directory: /work/wire/target/actus-publish/work-wire/1.1.0
   index/work/wire
   owners/work
@@ -750,12 +783,105 @@ without regard to the compiler, so the same manifests give the same lockfile
 with every compiler. When a selected version needs a newer compiler, `actus lock`
 stops and names the package, the version and the compiler it needs.
 
+## Finding a package
+
+A registry can publish a catalog, `search.json`, next to `config.json`. It lists
+every package that has a version that is not yanked, with the description of its
+newest version. Two commands read it:
+
+```text
+actus search <word>... [--registry <name or URL>]
+actus info <owner>/<name> [--registry <name or URL>]
+```
+
+`actus search` prints one package per line: the name, the version and the
+description, best match first. This is the real output against the default
+registry:
+
+```text
+$ actus search registry
+magradze/greeting 0.1.4  Returns a greeting text; a test package of the Actus registry.
+```
+
+A package matches when every word occurs, without regard to case, in its name or
+its description. A package whose name holds more of the words is listed before
+one that matches only in its description. Without a match the command prints
+`no package of <registry> matches` and exits with status 0.
+
+`actus info` prints the catalog entry of one package, one fact per line: `name`,
+`description` (when the package has one), `version` (the newest), `other
+versions`, `runtime`, `effects`, `repository` (when it has one) and the line
+`add: actus add <owner>/<name>`:
+
+```text
+$ actus info magradze/greeting
+name: magradze/greeting
+description: Returns a greeting text; a test package of the Actus registry.
+version: 0.1.4
+other versions: 0.1.0, 0.1.2, 0.1.3
+runtime: std
+effects: none
+repository: https://github.com/magradze/actus-greeting
+add: actus add magradze/greeting
+```
+
+A name that the catalog does not hold is an error. Read the `effects` line
+before you run the `add` line: it is what the package may do (see
+[The effects of a dependency](#the-effects-of-a-dependency)).
+
+`--registry` is as for `actus login`: a base URL, or a name of `[registries]` in
+the `Actus.toml` of the current folder. Without it the default registry is used.
+A registry without `search.json` is an error that names the file, and a catalog
+of a format version that this compiler does not know is refused. `--offline` is
+refused, because the catalog is read from the registry.
+
+The description is text that the package author wrote. The commands show it as
+it is, with control characters replaced by spaces, and never act on it. The
+catalog is a convenience: `actus add` and `actus lock` never read it, so a
+missing or old catalog never changes what a build resolves. The agent server
+offers the same two reads as the tools `package_search` and `package_info`; see
+[Using Actus with AI assistants](/tools/using-actus-with-ai-assistants/).
+
+## Yanking a version
+
+A published version is never changed or deleted. An owner can still say that a
+version should not be chosen any more, because it has a bug or was published by
+mistake: the version is yanked.
+
+```text
+actus yank <owner>/<name>@<version> [--undo] [--reason <text>] [--registry <name or URL>] [--no-wait]
+```
+
+The command needs the sign-in of `actus login` and refuses `--offline`. It sends
+the request to the service of the registry, which opens a pull request that
+changes the `yanked` flag of that one line of the index. The command prints
+`accepted yank of <owner>/<name> <version>` with the address of the pull request
+and waits for the outcome, as `actus publish` does:
+
+- `yanked <owner>/<name> <version>` once the pull request is merged.
+- `refused` with one line for each finding, and exit status 1.
+- `still running` with the address after 20 minutes, and exit status 1.
+
+`--no-wait` returns once the request is accepted. `--undo` takes a yank back
+(`unyanked`). `--reason <text>`, at most 500 characters, is written into the
+body of the pull request for the record and nowhere else; the index line gets no
+new key.
+
+Only a person signed in with `actus login` can yank: the owner of the package,
+or for a package of an organisation a publisher that the organisation lists. The
+tools of `actus mcp` never yank, and a workflow token of trusted publishing
+cannot. A registry without a `service` cannot be yanked through the command.
+
+A yanked version is not selected by a new `actus lock` or `actus add`. A
+lockfile that names it still builds, and its archive stays where it is.
+
 ## The layout of a registry
 
 A registry is a base URL that serves static files. The files are:
 
 ```text
 config.json
+search.json
 index/<owner>/<name>
 owners/<owner>
 <archives, at the path the dl template names>
@@ -768,13 +894,15 @@ address of the publishing service, which `actus login` and `actus publish` use,
 and `compiler` names the Actus version the registry builds with:
 
 ```json
-{"compiler": "0.6.1", "dl": "https://packages.example.com/archives/{owner}/{name}/{version}.tar", "service": "https://registry.example.com"}
+{"compiler": "0.7.0", "dl": "https://packages.example.com/archives/{owner}/{name}/{version}.tar", "service": "https://registry.example.com"}
 ```
 
 `index/<owner>/<name>` has one JSON object per line, one for each published
 version, with the fields `name`, `version`, `sha256`, `compiler` and `runtime`
-(required), and `dependencies`, `effects`, `interface` and `yanked` (optional).
-`owners/<owner>` lists the package names of one owner, one per line, because a
+(required), and `dependencies`, `description`, `effects`, `interface` and
+`yanked` (optional). `description` is the `description` of `[package]`.
+`search.json` is the catalog that `actus search` and `actus info` read; a
+registry without it works for every other command. `owners/<owner>` lists the package names of one owner, one per line, because a
 static registry cannot list a folder. To serve a copy, copy the files, change
 `dl` in `config.json` to the URL of the copy and name the new base URL in
 `[registries]`.
@@ -796,5 +924,11 @@ static registry cannot list a folder. To serve a copy, copy the files, change
 - `actus login` signs in with GitHub once. `actus publish --package` then
   publishes with one command; `--out` writes the files instead and sends
   nothing.
+- `description` in `[package]` is one optional line of 1 to 200 characters and
+  needs `minimum_compiler = "0.7.0"`. `actus search` and `actus info` read the
+  catalog `search.json` of a registry; `actus add` and `actus lock` never do.
+- `actus whoami` shows the stored sign-in without the network. `actus yank`
+  marks a version so that new resolutions skip it, and `--undo` takes it back;
+  a lockfile that names a yanked version still builds.
 
 Next: [Testing](/tools/testing/).
