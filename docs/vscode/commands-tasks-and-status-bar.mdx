@@ -213,7 +213,7 @@ forms and takes `tests/private.act` as the file.
 At the left of the status bar there is an item with the Actus icon:
 
 ```text
-$(actus-logo) Actus v0.6.0 · debug · host
+$(actus-logo) Actus v0.6.1 · debug · host
 ```
 
 It shows the version of the compiler, the build profile and the target, in the
@@ -239,7 +239,7 @@ six entries:
 | Switch Build Profile                | `Current: debug`                 | Asks for `debug` or `release`, and sets `actus.profile`. |
 | Switch Target Triple                | `Current: host`                  | Asks for a target and sets `actus.target`.             |
 | Show Ownership Chain Graph          | Open bottom panel for active .act file | Opens the [ownership panel](/vscode/ownership-panel/). |
-| Check / Update Actus Toolchain      | `Installed: v0.6.0`              | The command **Actus: Check Toolchain Version**.        |
+| Check / Update Actus Toolchain      | `Installed: v0.6.1`              | The command **Actus: Check Toolchain Version**.        |
 | Copy Actus MCP Server Config        | JSON snippet for AI editors      | The command **Actus: Copy MCP Server Config**.         |
 | Restart Actus Language Server       |                                  | Stops the server and starts it again.                  |
 
@@ -268,22 +268,29 @@ It is the same as `actus new` in a terminal. See
 
 ## MCP configuration
 
-**Actus: Copy MCP Server Config** copies this JSON to the clipboard, with the
-path of the compiler that the extension uses, and offers **Preview JSON**:
+In VS Code 1.101 or later you need no configuration: the extension registers
+`actus mcp` in the list of MCP servers of VS Code, one server per workspace
+folder, started in that folder with the compiler the extension uses.
+
+For another editor or assistant, **Actus: Copy MCP Server Config** copies this
+JSON to the clipboard, with the path of the compiler that the extension uses,
+and offers **Preview JSON**:
 
 ```json
 {
   "mcpServers": {
     "actus": {
       "command": "/home/you/.actus/current/bin/actus",
-      "args": ["mcp"]
+      "args": ["mcp", "--root", "${workspaceFolder}"]
     }
   }
 }
 ```
 
 Paste it into the configuration of an editor or an assistant that uses
-the Model Context Protocol. What the server offers is in
+the Model Context Protocol. VS Code and Cursor replace `${workspaceFolder}` with
+the folder that is open; for another assistant, write the full path of the
+project there. `--root` needs Actus 0.6.1 or later. What the server offers is in
 [Using Actus with AI assistants](/tools/using-actus-with-ai-assistants/).
 
 ## The `Actus.toml` schema

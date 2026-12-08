@@ -2,9 +2,9 @@ import { For } from "solid-js";
 import { LandingSection, LINK_CLASS } from "./landing-section";
 
 const TARGETS = [
-  { system: "Linux", architecture: "x86-64", triple: "x86_64-unknown-linux-gnu", archive: "actus-0.6.0-x86_64-unknown-linux-gnu.tar.xz" },
-  { system: "macOS", architecture: "arm64 (Apple silicon)", triple: "aarch64-apple-darwin", archive: "actus-0.6.0-aarch64-apple-darwin.tar.xz" },
-  { system: "Windows", architecture: "x86-64", triple: "x86_64-pc-windows-msvc", archive: "actus-0.6.0-x86_64-pc-windows-msvc.zip" },
+  { system: "Linux", architecture: "x86-64", triple: "x86_64-unknown-linux-gnu", archive: "actus-0.6.1-x86_64-unknown-linux-gnu.tar.xz" },
+  { system: "macOS", architecture: "arm64 (Apple silicon)", triple: "aarch64-apple-darwin", archive: "actus-0.6.1-aarch64-apple-darwin.tar.xz" },
+  { system: "Windows", architecture: "x86-64", triple: "x86_64-pc-windows-msvc", archive: "actus-0.6.1-x86_64-pc-windows-msvc.zip" },
 ];
 
 const TOOLS = [
@@ -23,7 +23,7 @@ const CARD =
 
 /**
  * Section "One program, many targets, and the tools": the release targets of
- * 0.6.0 (from the release assets and the install page), the commands of
+ * 0.6.1 (from the release assets and the install page), the commands of
  * `actus --help` worth knowing, and the VS Code extension.
  */
 export function TargetsAndTools() {
@@ -33,7 +33,7 @@ export function TargetsAndTools() {
       title="One program, many targets, and the tools"
       intro={
         <>
-          Actus 0.6.0 is released for three targets, and the commands are the same on each. One download brings the
+          Actus 0.6.1 is released for three targets, and the commands are the same on each. One download brings the
           compiler, the formatter, the test runner and the servers for your editor.{" "}
           <a href="/getting-started/install/" class={LINK_CLASS}>
             Install Actus
@@ -41,7 +41,7 @@ export function TargetsAndTools() {
         </>
       }
     >
-      <ul class="grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-3" aria-label="Release targets of 0.6.0">
+      <ul class="grid list-none grid-cols-1 gap-6 p-0 sm:grid-cols-3" aria-label="Release targets of 0.6.1">
         <For each={TARGETS}>
           {(target) => (
             <li class="min-w-0 rounded-[8px] border border-border bg-card p-5">
