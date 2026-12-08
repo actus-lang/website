@@ -6,7 +6,8 @@
     "dev": "bunx @nikala-ui/folio dev",
     "build": "bunx @nikala-ui/folio build",
     "preview": "bunx @nikala-ui/folio preview",
-    "sync:errors": "bun run scripts/sync-errors.ts"
+    "sync:errors": "bun run scripts/sync-errors.ts",
+    "sync:stickers": "python3 scripts/sync-stickers.py"
   },
   "dependencies": {
     "@kobalte/core": "latest",
