@@ -9,7 +9,7 @@ version and a manifest, `Actus.toml`. A package is either a **program**, which
 runs, or a **library**, which other packages import. A package can depend on a
 local library by `path`, or on a published library from a registry.
 
-The examples on this page were run with Actus 0.6.0 against a registry that is a
+The examples on this page were run with Actus 0.6.1 against a registry that is a
 folder on disk (`file://`), so they need no network, except the sections on
 signing in and publishing with one command, which show a real publication to
 the registry `https://packages.actus-lang.org`. The paths in the messages are
@@ -710,7 +710,7 @@ $ actus publish --package work/wire --to file:///work/registry --out target/actu
 prepared work/wire 1.1.0 for the index
 archive checksum: sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28
 interface hash: sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e
-index line: {"compiler":"0.6.0","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28","version":"1.1.0","yanked":false}
+index line: {"compiler":"0.6.1","dependencies":[],"effects":[],"interface":"sha256:2da86871bf23a09d58c03c1991f7e020b80e70aa342df7725d31965f854c409e","name":"work/wire","runtime":"std","sha256":"sha256:05f8429b05feb69ef7c5bed702410dd769ade784043ea505bf9acc7c276ace28","version":"1.1.0","yanked":false}
 directory: /work/wire/target/actus-publish/work-wire/1.1.0
   index/work/wire
   owners/work
@@ -768,7 +768,7 @@ address of the publishing service, which `actus login` and `actus publish` use,
 and `compiler` names the Actus version the registry builds with:
 
 ```json
-{"compiler": "0.6.0", "dl": "https://packages.example.com/archives/{owner}/{name}/{version}.tar", "service": "https://registry.example.com"}
+{"compiler": "0.6.1", "dl": "https://packages.example.com/archives/{owner}/{name}/{version}.tar", "service": "https://registry.example.com"}
 ```
 
 `index/<owner>/<name>` has one JSON object per line, one for each published

@@ -60,25 +60,46 @@ explains the difference.
 ## Configure it
 
 Register `actus mcp` as a server that runs over standard input and output. The
-working directory must be your project folder. This is the usual shape. The
-file that it goes in, and the name of the key, depend on the assistant that you
-use, so look in its documentation:
+server reads only below its root, so it has to know your project. Give it the
+project with `--root`. VS Code and Cursor replace `${workspaceFolder}` in the
+arguments with the folder that is open, so the same entry works in every
+project.
+
+In VS Code, put this in `.vscode/mcp.json` of the project:
 
 ```json
 {
-  "mcpServers": {
+  "servers": {
     "actus": {
       "type": "stdio",
       "command": "actus",
-      "args": ["mcp"],
-      "cwd": "/path/to/the/project"
+      "args": ["mcp", "--root", "${workspaceFolder}"]
     }
   }
 }
 ```
 
-If the assistant has no setting for the working directory, start it from the
-project folder. The server takes no options. It speaks the protocol versions
+In Cursor, put this in `.cursor/mcp.json` of the project:
+
+```json
+{
+  "mcpServers": {
+    "actus": {
+      "command": "actus",
+      "args": ["mcp", "--root", "${workspaceFolder}"]
+    }
+  }
+}
+```
+
+For another assistant, look in its documentation for the file and the name of
+the key. If it replaces no variables, write the full path of the project after
+`--root`. Without `--root`, the root is the folder the server is started in, so
+an assistant that sets the working directory (`cwd`) to the project needs no
+`--root`.
+
+`--root` is the only option. The folder must exist; a relative path is relative
+to the folder the server is started in. The server speaks the protocol versions
 `2025-06-18`, `2025-03-26` and `2024-11-05`. It tells the assistant which
 edition of the language applies.
 
@@ -143,8 +164,8 @@ project, expect that time for every call.
 - `actus mcp` is a server for the Model Context Protocol, part of the
   compiler. It has four read-only tools: `check`, `explain`, `binding_state`
   and `signature`.
-- Register it as a server that runs over standard input and output, with your
-  project folder as its working directory.
+- Register it as a server that runs over standard input and output, with
+  `"args": ["mcp", "--root", "${workspaceFolder}"]` in VS Code and Cursor.
 - It never writes a file, never runs a program, and never reads outside the
   project.
 - Apply only `safe` fixes without asking.
