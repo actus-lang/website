@@ -6,9 +6,14 @@ export interface HdStickerMeta {
 }
 
 export const HD_STICKERS: Record<string, HdStickerMeta> = {
+  "actus-web": {
+    "url": "/mascot/actus-web.png",
+    "width": 1869,
+    "height": 1292
+  },
   "angry": {
     "url": "/mascot/angry.png",
-    "width": 777,
+    "width": 776,
     "height": 1514
   },
   "brain": {
@@ -18,22 +23,22 @@ export const HD_STICKERS: Record<string, HdStickerMeta> = {
   },
   "drone": {
     "url": "/mascot/drone.png",
-    "width": 2442,
+    "width": 2441,
     "height": 1420
   },
   "laptop": {
     "url": "/mascot/laptop.png",
     "width": 1850,
-    "height": 1490
+    "height": 1489
   },
   "pcb": {
     "url": "/mascot/pcb.png",
-    "width": 1183,
-    "height": 1508
+    "width": 1181,
+    "height": 1506
   },
   "stars": {
     "url": "/mascot/stars.png",
-    "width": 1267,
+    "width": 1265,
     "height": 1425
   }
 };

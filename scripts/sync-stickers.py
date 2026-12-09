@@ -40,7 +40,7 @@ def main() -> None:
     for hd_path in hd_files:
         im = Image.open(hd_path).convert("RGBA")
         orig_size = im.size
-        bbox = im.getbbox()
+        bbox = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
         if bbox and bbox != (0, 0, im.width, im.height):
             im = im.crop(bbox)
             im.save(hd_path, optimize=True)
