@@ -1,0 +1,14 @@
+---
+title: "Sentence & roles"
+description: "Inspect how Actus verb calls name every participant with its ownership role (abs, ins, dat) and see what the compiler checks."
+---
+
+import { SentenceAnatomy } from "@/components/interactive/sentence-anatomy";
+
+In Actus, every call reads like a sentence: the verb names the action, and each participant carries its role at the call site, the way a case ending marks a noun. `erg` is the owner that acts, `abs` is what is only observed, `ins` is the instrument lent for the call and returned, and `dat` is what is handed over.
+
+Pick a scenario below and switch the role at the call site to see how the compiler responds:
+
+<SentenceAnatomy />
+
+Read the full guide in [Ownership roles](/language/ownership-roles/) and [Verbs](/language/verbs/).

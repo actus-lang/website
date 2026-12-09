@@ -1,0 +1,14 @@
+---
+title: "Overflow lab"
+description: "Compare trapping (+), wrapping (+%), and saturating (+|) integer arithmetic on 8-bit values with live binary bit strips."
+---
+
+import { OverflowLab } from "@/components/interactive/overflow-lab";
+
+Integer overflow in Actus is never silent. Default `+` and `-` stop the program when a result does not fit (`integer overflow`, exit status 101); `+%` and `-%` wrap modulo 256; `+|` and `-|` clamp at the type's boundary. When both operands are constants, such as `200u8 + 100u8`, the compiler rejects the overflow before the program runs (`E1138`).
+
+Drag the sliders and switch between operators to see the exact result and 8-bit representation:
+
+<OverflowLab />
+
+Read the full specification in [Numbers](/language/numbers/).

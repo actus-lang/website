@@ -58,6 +58,16 @@ export default {
           ],
         },
         {
+          title: "Interactive labs",
+          icon: "sparkles",
+          href: "/interactive",
+          items: [
+            { title: "Sentence & roles", href: "/interactive/sentence-and-roles" },
+            { title: "Overflow lab", href: "/interactive/overflow-lab" },
+            { title: "Coming from Rust, C, Zig, Go", href: "/interactive/compare" },
+          ],
+        },
+        {
           title: "Error codes",
           icon: "triangle-exclamation-point",
           href: "/errors",

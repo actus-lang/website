@@ -1,0 +1,91 @@
+.il-role-erg { --il-role: var(--actus-role-erg, #10b981); }
+.il-role-abs { --il-role: var(--actus-role-abs, #3b82f6); }
+.il-role-ins { --il-role: var(--actus-role-ins, #f59e0b); }
+.il-role-dat { --il-role: var(--actus-role-dat, #ef4444); }
+
+.il-role-badge {
+  color: var(--il-role);
+  background: color-mix(in srgb, var(--il-role) 12%, transparent);
+  border-color: color-mix(in srgb, var(--il-role) 35%, transparent);
+}
+
+.il-code-line {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.125rem 0.75rem;
+  border-left: 2px solid transparent;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.il-code-text {
+  white-space: pre;
+  tab-size: 4;
+}
+
+.il-code-line[data-interactive="true"] {
+  cursor: pointer;
+}
+
+.il-code-line[data-active="true"] {
+  background: color-mix(in srgb, var(--actus-accent-ink, #10b981) 14%, transparent);
+  border-left-color: var(--actus-accent-ink, #10b981);
+}
+
+.il-bit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2.25rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--background);
+  color: var(--muted-foreground);
+}
+
+.il-bit[data-on="true"] {
+  color: var(--foreground);
+  border-color: color-mix(in srgb, var(--actus-accent-ink, #10b981) 50%, var(--border));
+  background: color-mix(in srgb, var(--actus-accent-ink, #10b981) 14%, var(--background));
+}
+
+.il-bit[data-carry="true"] {
+  color: var(--destructive);
+  border-color: color-mix(in srgb, var(--destructive) 60%, var(--border));
+  background: color-mix(in srgb, var(--destructive) 16%, var(--background));
+}
+
+.il-slider-track {
+  height: 0.375rem;
+  border-radius: 0.375rem;
+  background: var(--secondary);
+}
+
+.il-slider-track > [data-orientation="horizontal"]:first-child {
+  height: 100%;
+  border-radius: 0.375rem;
+  background: var(--primary);
+}
+
+.il-slider-thumb {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 0.375rem;
+  border: 2px solid var(--primary);
+  background: var(--background);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.il-lab [role="tablist"] {
+  border: 1px solid var(--border);
+}
+
+.il-lab [role="tab"][data-state="active"] {
+  background: color-mix(in srgb, var(--actus-accent-ink) 16%, var(--background));
+  border-color: color-mix(in srgb, var(--actus-accent-ink) 45%, var(--border));
+  color: var(--actus-accent-ink);
+}
