@@ -21,20 +21,60 @@ export const HD_STICKERS: Record<string, HdStickerMeta> = {
     "width": 1083,
     "height": 1513
   },
+  "bug-hunter": {
+    "url": "/mascot/bug-hunter.png",
+    "width": 1227,
+    "height": 1334
+  },
   "drone": {
     "url": "/mascot/drone.png",
     "width": 2441,
     "height": 1420
+  },
+  "fixer": {
+    "url": "/mascot/fixer.png",
+    "width": 1122,
+    "height": 1437
+  },
+  "georgia": {
+    "url": "/mascot/georgia.png",
+    "width": 1362,
+    "height": 1488
+  },
+  "hacker": {
+    "url": "/mascot/hacker.png",
+    "width": 1305,
+    "height": 1280
   },
   "laptop": {
     "url": "/mascot/laptop.png",
     "width": 1850,
     "height": 1489
   },
+  "overflow": {
+    "url": "/mascot/overflow.png",
+    "width": 1371,
+    "height": 1376
+  },
+  "package": {
+    "url": "/mascot/package.png",
+    "width": 947,
+    "height": 1478
+  },
+  "party": {
+    "url": "/mascot/party.png",
+    "width": 1378,
+    "height": 1446
+  },
   "pcb": {
     "url": "/mascot/pcb.png",
     "width": 1181,
     "height": 1506
+  },
+  "sleep": {
+    "url": "/mascot/sleep.png",
+    "width": 1031,
+    "height": 1342
   },
   "stars": {
     "url": "/mascot/stars.png",
