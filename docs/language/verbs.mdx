@@ -82,18 +82,19 @@ actus run
 process exited with status 0
 ```
 
-An argument also repeats the role of its parameter. The parameter says `abs`,
-and the call says `abs first`. Leave the role out and the compiler stops you:
+An argument that is a participant repeats the role of its parameter. A
+number is a value and not a participant, so `abs first` above may also be
+written `first`. A `Buffer`, a `String`, a struct or an array is a
+participant: leave its role out and the compiler stops you:
 
 ```actus fails=E1016
-verb add(abs left: Int, abs right: Int) -> Int {
-    return left + right;
+verb size(abs bytes: Buffer) -> Int {
+    return buffer_length(buffer: abs bytes);
 }
 
 verb main() {
-    erg first = 2;
-    erg second = 3;
-    println(int: add(left: first, right: second));
+    erg data = Buffer[3];
+    println(int: size(bytes: data));
 }
 ```
 
@@ -102,7 +103,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1016] at 8:28: argument does not satisfy role of `left` in `add`
+/home/you/hello/src/main.act: error[E1016] at 7:30: argument does not satisfy role of `bytes` in `size`
 ```
 
 The role at the call site is not decoration. It shows, right where the verb

@@ -143,15 +143,18 @@ allowed. The view `view` comes from `ref n`, so `n += 1;` is not allowed while
 ### A view cannot outlive its owner
 
 A view only makes sense while the value it looks at exists. A verb cannot
-return a view of its own local variable:
+return a view of its own local variable, because the variable ends with the
+verb. A verb that returns `abs` returns a view of what one of its `abs`
+participants observes:
 
-```actus fails=E1018
+```actus fails=E1066
 verb main() {
-    println(int: make());
+    abs kept = ref make();
+    println(int: buffer_length(buffer: abs kept));
 }
 
-verb make() -> Int {
-    erg local = 5;
+verb make() -> abs Buffer {
+    erg local = Buffer[4];
     abs view = ref local;
     return view;
 }
@@ -162,7 +165,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1018] at 8:12: borrow `view` cannot escape its scope
+/home/you/hello/src/main.act: error[E1066] at 9:12: invalid abs return origin: an abs return requires exactly one non-scalar abs parameter
 ```
 
 ## ins: borrow it to change it
@@ -246,17 +249,17 @@ actus check
 /home/you/hello/src/main.act: error[E1065] at 3:41: exclusive loan aliases resource `a` more than once
 ```
 
-The same holds for a loan together with a view of the same variable. The
-verb could read `amount` after changing `target`, and get a surprise:
+The same holds for a loan together with a view of the same participant. The
+verb could read `source` after changing `target`, and get a surprise:
 
 ```actus fails=E1065
 verb main() {
-    erg n = 1;
-    add_to(target: ins n, amount: abs n);
+    erg bytes = Buffer[2];
+    add_to(target: ins bytes, source: abs bytes);
 }
 
-verb add_to(ins target: Int, abs amount: Int) {
-    target += amount;
+verb add_to(ins target: Buffer, abs source: Buffer) {
+    append(handle: ins target, byte: buffer_length(buffer: abs source) as u8);
 }
 ```
 
@@ -265,8 +268,11 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1065] at 3:39: exclusive loan aliases resource `n` more than once
+/home/you/hello/src/main.act: error[E1065] at 3:43: exclusive loan aliases resource `bytes` more than once
 ```
+
+A number is a value and not a participant, so `add(target: ins n, amount: n)`
+is accepted: `amount` is read before the verb starts.
 
 ### The call must match the declaration
 

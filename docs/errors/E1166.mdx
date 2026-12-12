@@ -1,0 +1,63 @@
+---
+title: "E1166: an array constructor would make empty boxes, arenas or views"
+description: "Array[T, N]() makes an array whose elements are zeroed."
+---
+
+`Array[T, N]()` makes an array whose elements are zeroed. A `Boxed[T]` owns a
+block, and a zeroed one would be an owner without anything to own: reading it
+would read nothing, and its release would end a value that does not exist. An
+arena has no storage when it is zeroed. A view, in an `abs` field or an `abs` payload, observes a participant, and a zeroed
+one would observe nothing. So an array constructor is rejected when an element is
+a box, an arena or a view, or holds one in a field, in the first variant of an
+enum, or in an array (ADR-0147, REQ-STD-0021; ADR-0030, REQ-OWN-0099; ADR-0046,
+REQ-VIEW-0108). A generic verb may make the array of its type parameter; then
+the call that gives the parameter such a type is rejected, also when the array
+is made by a verb it calls.
+
+## Example
+
+```actus fails=E1166
+struct Page {
+    count: Int,
+}
+
+"""Entry point: make an array of boxes."""
+verb main() -> Int {
+    erg pages = Array[Boxed[Page], 4]();
+    return pages[0].count;
+}
+```
+
+## Fix
+
+Let each element hold an `Option` of the box or the arena, or of the value that
+holds it or the view.
+The constructor makes every such element `None`, and an assignment fills it.
+
+```actus compiles
+import { open std::boxed, };
+
+struct Page {
+    count: Int,
+}
+
+"""Puts one page in the array."""
+meta effect("allocation")
+verb shelve() -> Result[Int, BoxedError] {
+    erg pages = Array[Option[Boxed[Page]], 4]();
+    erg page = box(value: dat Page { count: 3, })?;
+    pages[1] = Option[Boxed[Page]].Some(page);
+    return Ok(case abs pages[1] { Option.Some(held) => held.count, Option.None => 0, });
+}
+
+"""Entry point: the number of the page, or -1 without a block."""
+meta effect("allocation")
+verb main() -> Int {
+    erg count = shelve();
+    return case dat count { Result.Ok(n) => n, Result.Err(_) => -1, };
+}
+```
+
+---
+
+Run `actus explain E1166` in your terminal to read this entry offline. Browse [Modules & rules](/errors/modules-rules) or [all error codes](/errors/).

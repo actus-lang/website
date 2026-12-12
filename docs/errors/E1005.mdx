@@ -1,10 +1,10 @@
 ---
 title: "E1005: use of a moved binding"
-description: "A dat argument, an assignment to another owner and a returned binding all move ownership."
+description: "A dat argument, an assignment to another owner, a returned binding and a binding that a ?"
 ---
 
-A `dat` argument, an assignment to another owner and a returned binding all
-move ownership. ADR-0016 says the source then becomes `Moved` and has no
+A `dat` argument, an assignment to another owner, a returned binding and a
+binding that a `?` is written after (`r?`) all move ownership. ADR-0016 says the source then becomes `Moved` and has no
 cleanup of its own, so the compiler rejects every later use, including a
 second move. The error points at the later use.
 A `drop` of a binding that was moved is such a use too, because the new owner
@@ -47,7 +47,7 @@ struct Holder {
 verb main() {
     erg data: Buffer = Buffer[4];
     erg holder = Holder { held: data, };
-    append(data, 1u8);
+    append(ins data, 1u8);
 }
 ```
 
@@ -71,7 +71,7 @@ verb keep(erg held: Buffer) {
 verb main() {
     erg data: Buffer = Buffer[4];
     keep(held: erg data);
-    append(data, 1u8);
+    append(ins data, 1u8);
 }
 ```
 
@@ -198,7 +198,9 @@ iteration (ADR-0016). The error points at the move and says that it was made in
 a previous iteration. It applies to `loop`, to `for` over a range or an array,
 and to nested loops, and to every kind of move: a `dat` or `erg` argument, a
 struct field or enum payload, an `erg` binding, a field of an owner and
-`drop`:
+`drop`. A body that gives the value a new value before any other use, and then
+moves it, uses nothing while moved; it is reported as [`E1061`](/errors/E1061), because the
+loop leaves the value in two states:
 
 ```actus fails=E1005
 verb finish(dat data: Buffer) {
@@ -253,7 +255,7 @@ verb main() {
             break;
         }
     }
-    append(data, 1u8);
+    append(ins data, 1u8);
 }
 ```
 
@@ -320,7 +322,8 @@ verb main() {
 ```
 
 A scalar needs no copy to be read again, and an array of copy types is copied
-with `copy(value: abs xs)`:
+with `copy(value: abs xs)`, also where it is stored in a field, a payload or an
+element:
 
 ```actus compiles
 verb main() -> Int {
@@ -329,6 +332,17 @@ verb main() -> Int {
     erg xs = Array[Int, 2]();
     erg ys = copy(value: abs xs);
     return a + b + xs[0] + ys[0];
+}
+```
+
+```actus compiles
+verb main() {
+    erg grid = Array[Array[Int, 3], 2]();
+    erg row = Array[Int, 3]();
+    for erg y in 0..2 {
+        row[0] = y;
+        grid[y] = copy(value: abs row);
+    }
 }
 ```
 

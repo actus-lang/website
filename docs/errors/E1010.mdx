@@ -5,8 +5,8 @@ description: "A dat argument moves ownership into the callee (ADR-0016)."
 
 A `dat` argument moves ownership into the callee (ADR-0016). Only an owner can
 be moved, so the argument must be an `erg` binding, a `dat` binding or an
-`erg` field of such a binding, or an expression that produces a fresh owned
-value (ADR-0129): a struct or pack literal, an enum constructor, an array
+`erg` field of such a binding or of a value that nothing holds
+(`load().body`), or an expression that produces a fresh owned value (ADR-0129): a struct or pack literal, an enum constructor, an array
 constructor such as `Array[Int, 2]()`, a call whose declared result is owned
 (not `abs`) or `copy(value: abs x)`; an `if` or `case` of aggregate type is
 not accepted as an argument, so bind it first. Nobody else holds such a value, so it needs no binding. An
@@ -17,7 +17,8 @@ that is not a name it names the construct it rejects, such as a `ref` view or
 the `abs` result of a call. The error points at the argument.
 
 The same rule covers a field or an element read by value through an `abs` view
-(ADR-0124). A struct, enum, pack, array or buffer taken from `view.field`,
+(ADR-0124): an `abs` binding, the `abs` result of a call (`page(of: abs b).title`)
+or an `abs` field on the way (`holder.seen.title`). A struct, enum, pack, array or buffer taken from `view.field`,
 `view.a.b` or `view.items[0]` and returned, bound to an `erg`, assigned,
 passed to a `dat` parameter, or stored in a struct literal field or an enum
 payload cannot be moved, because a view owns nothing, and it is not copied,
@@ -27,6 +28,10 @@ the path. When the type is a copy type it says to write
 view: borrow it with `abs`, or take ownership of the owner. Through an `ins`
 loan the same read is [`E1082`](/errors/E1082). A scalar read is not affected, nor is taking a view
 of the field (`abs h = ref view.field`, an `abs` argument, `-> abs`).
+
+A value of a type parameter `T` is not a scalar for this rule, because `T` can
+be a type that owns a resource. Write the bound `Numeric` when only numbers are
+meant: what has the type `T: Numeric` is a value (REQ-COPY-0032).
 
 An array element is always owned by its array: the language does not track
 moves of single elements, so a struct, enum, pack or array (or a buffer) cannot
@@ -41,6 +46,15 @@ message names the path. When the element type is a copy type it says to write
 `copy(value: abs xs[i])`; otherwise borrow the element with `abs`, or assign a
 new value to the element, which releases the value it held. A scalar element is
 not affected.
+
+A field without a role is a value field (ADR-0046): it is part of its struct
+and leaves only with the whole struct, so a struct, enum, pack, array or buffer
+cannot be read by value out of it on its own, not even by a literal assigned to
+the same owner (`x = P { p: x.q, q: x.p, };`). The message names the path, the
+struct and the declaration that would let the field be handed on:
+`` `x.q` is a value field of `P`: it leaves only with the whole `P`; declare it
+`erg q: I` to hand it on ``. An `erg` field is a sub-owner that can be handed
+on, and the swap is accepted with `erg` fields.
 
 ## Example
 
@@ -148,6 +162,36 @@ verb main() -> Int {
 }
 ```
 
+```actus fails=E1010
+struct I {
+    n: Int,
+}
+
+struct P {
+    p: I,
+    q: I,
+}
+
+verb main() -> Int {
+    erg x = P { p: I { n: 1, }, q: I { n: 2, }, };
+    x = P { p: x.q, q: x.p, };
+    return x.p.n;
+}
+```
+
+```actus fails=E1010
+struct Cell[T] {
+    value: T,
+}
+
+verb get[T](abs cell: Cell[T]) -> T {
+    return cell.value;
+}
+
+verb main() {
+}
+```
+
 ## Fix
 
 For a view field or an array element that is a copy type, write the copy. Otherwise borrow the
@@ -175,6 +219,23 @@ verb eat(dat data: Buffer) {
 verb main() {
     erg data: Buffer = Buffer[4];
     eat(data: dat data);
+}
+```
+
+In a generic verb that reads numbers, write the bound `Numeric`:
+
+```actus compiles
+struct Cell[T] {
+    value: T,
+}
+
+verb get[T: Numeric](abs cell: Cell[T]) -> T {
+    return cell.value;
+}
+
+verb main() -> Int {
+    erg cell = Cell[Int] { value: 7, };
+    return get(cell: abs cell);
 }
 ```
 
@@ -260,6 +321,25 @@ verb main() -> Int {
     points[0u32] = Point { x: 40, y: 2, };
     erg first: Point = copy(value: abs points[0u32]);
     return first.x + points[0u32].y;
+}
+```
+
+Declare a field `erg` when its value should be handed on by itself:
+
+```actus compiles
+struct I {
+    n: Int,
+}
+
+struct P {
+    erg p: I,
+    erg q: I,
+}
+
+verb main() -> Int {
+    erg x = P { p: I { n: 1, }, q: I { n: 2, }, };
+    x = P { p: x.q, q: x.p, };
+    return x.p.n;
 }
 ```
 

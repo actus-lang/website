@@ -109,7 +109,7 @@ process exited with status 0
 ### Bytes
 
 A `Buffer` is a block of bytes. `Buffer[0]` makes an empty one, and
-`append(bytes, 72u8)` adds one byte. The number 72 is the letter `H` and 105 is
+`append(handle: ins bytes, byte: 72u8)` lends the buffer with `ins` and adds one byte. The number 72 is the letter `H` and 105 is
 `i`. `print(buffer: abs bytes)` writes the bytes as they are, with no newline,
 so the next call continues on the same line. The buffer is only looked at, so
 you write it with `abs`:
@@ -117,8 +117,8 @@ you write it with `abs`:
 ```actus run
 verb main() {
     erg bytes = Buffer[0];
-    append(bytes, 72u8);
-    append(bytes, 105u8);
+    append(handle: ins bytes, byte: 72u8);
+    append(handle: ins bytes, byte: 105u8);
     print(buffer: abs bytes);
     println(string: "|");
     println(buffer: abs bytes);

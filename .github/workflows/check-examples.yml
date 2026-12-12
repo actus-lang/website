@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  ACTUS_VERSION: "0.7.0"
+  ACTUS_VERSION: "0.8.0"
 
 jobs:
   check-examples:

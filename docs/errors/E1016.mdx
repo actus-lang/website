@@ -13,7 +13,8 @@ result, a field or an element, as well as the result of a written
 `copy(value: abs x)`, or an expression that produces a fresh owned value
 (ADR-0129): a struct or pack literal, an enum constructor, an array
 constructor such as `Array[Int, 2]()`, a call whose declared result is owned
-(not `abs`). An `if` or `case` of aggregate type is not accepted as an
+(not `abs`). An `abs` parameter observes such a value too, unless the call gives
+a view or a value that holds one, which would outlive it. An `if` or `case` of aggregate type is not accepted as an
 argument; bind it first. Such
 a value belongs to nobody else, so it needs no binding and the callee owns it.
 A view is still rejected: `ref x`, an `abs` binding and a call whose result is
@@ -24,23 +25,33 @@ argument too: `method(self: ROLE value)` follows the same rules, and the
 spelling `value.method()` is not a call ([`E1152`](/errors/E1152)). The error points at the
 argument.
 
-An argument to an `erg` or `dat` parameter that is a binding, or a field path
-of a binding, of a non-scalar type must be written with its role, because the
-call hands the value over (REQ-OWN-0078, ADR-0060). A scalar and a fresh owned
-value need no role. For a parameter of generic type the type of the argument
-decides. The receiver follows the rule like every other argument: the call
+A participant writes its role at every call, of a verb, a role method and an
+intrinsic alike (ADR-0151). A participant is a binding, or a field or element
+of one, of a non-scalar type: an owner, a view passed on, a loan, a `Buffer`, a
+`String` binding. Written without its role it is rejected, for example
+`observe(bytes: data)` for `abs bytes: Buffer`, `buffer_length(buffer: data)`,
+`append(data, 1u8)` and `println(string: text)` (REQ-OWN-0089, REQ-OWN-0090).
+An argument to an `erg` or `dat` parameter is also handed over, which the role
+names (REQ-OWN-0078). A scalar is a value: it needs no role for an `abs`,
+`erg` or `dat` parameter, and any of those three written roles reads it
+(REQ-COPY-0028). `ins` stays written for a scalar, and `ins` written on a
+scalar for another parameter is rejected (REQ-COPY-0029). A fresh owned value
+that an `erg` or `dat` parameter takes over and a string literal given to
+`abs String` need no role either. For a
+parameter of generic type the type of the argument decides (REQ-OWN-0091); a
+value of a type parameter with the bound `Numeric` is a value like a scalar
+(REQ-COPY-0032). The
+fix writes the declared role and is `safe`: the call already executed it. The receiver follows the rule like every other argument: the call
 `method(self: dat value)` writes the role, and `method(self: value)` is
 rejected. The method spelling `value.method()` was exempt until ADR-0134; it is
 no longer a call and is rejected with [`E1152`](/errors/E1152).
 
 A `?` that cannot return early from where it stands is reported with the same
 code (bug #130): a `?` in an argument of a verb, a method or an intrinsic such
-as `print`, in a `case` guard, in the index of an assigned element, or in a
-conditional, a loop or an `if` statement nested in the arm of a conditional
-whose value an owner receives. The message names the place, and the error
+as `print` or in a `case` guard. The message names the place, and the error
 points at the `?`. A `?` in the value of an `if` or `case` arm, on the right of
-`&&` or `||`, in a condition, a `case` subject or a compound assignment is
-accepted and returns early.
+`&&` or `||`, in a condition, a `case` subject, a compound assignment or the
+index of an assigned element is accepted and returns early.
 
 ## Example
 
@@ -127,13 +138,37 @@ verb main() {
 }
 ```
 
+A participant given to an intrinsic or to an `abs` parameter writes its role
+too (ADR-0151):
+
+```actus fails=E1016
+verb main() -> Int {
+    erg data: Buffer = Buffer[0];
+    append(data, 1u8);
+    return buffer_length(buffer: abs data) as Int;
+}
+```
+
+```actus fails=E1016
+verb measure(abs bytes: Buffer) -> Int {
+    return buffer_length(buffer: abs bytes) as Int;
+}
+
+verb relay(abs bytes: Buffer) -> Int {
+    return measure(bytes: bytes);
+}
+
+verb main() {
+}
+```
+
 ## Fix
 
 State the role that the parameter declares. When the argument is a view, the
 forwarding verb must hold the same kind of access, so declare its parameter
 `ins` too.
 
-`actus check --format json` offers this as a fix: write the role keyword the parameter declares in place of the one the call wrote, or in front of an argument that has none, only when the argument can play that role (a `review` fix, because the role decides who owns the value; a `safe` fix when the omitted role is `erg` or `dat`).
+`actus check --format json` offers this as a fix: write the role keyword the parameter declares in place of the one the call wrote, or in front of an argument that has none, only when the argument can play that role (a `review` fix, because the role decides who owns the value; a `safe` fix when the omitted role is `erg`, `dat` or `abs`, or the role an intrinsic declares, because the call already executed it).
 
 ```actus compiles
 verb bump(ins value: Int) {
@@ -156,6 +191,33 @@ verb relay(ins value: Int) {
 }
 
 verb main() {
+}
+```
+
+A participant of an intrinsic and a view passed on write their roles:
+
+```actus compiles
+verb measure(abs bytes: Buffer) -> Int {
+    return buffer_length(buffer: abs bytes) as Int;
+}
+
+verb main() -> Int {
+    erg data: Buffer = Buffer[0];
+    append(ins data, 1u8);
+    return measure(bytes: abs data);
+}
+```
+
+A scalar is a value and needs no role for an `abs`, `erg` or `dat` parameter:
+
+```actus compiles
+verb add(abs left: Int, erg right: Int) -> Int {
+    return left + right;
+}
+
+verb main() -> Int {
+    erg count: Int = 2;
+    return add(left: count, right: count + 1);
 }
 ```
 

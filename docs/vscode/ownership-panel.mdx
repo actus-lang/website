@@ -62,7 +62,7 @@ panel.
 
 ```actus run
 verb record(ins log: Buffer, abs reading: u8) {
-    append(log, reading as Int);
+    append(handle: ins log, byte: reading as Int);
 }
 
 verb archive(dat log: Buffer) -> Int {
@@ -384,7 +384,7 @@ left to do for that owner:
 ```actus compiles
 verb main() {
     erg log: Buffer = Buffer[0];
-    append(log, 65);
+    append(handle: ins log, byte: 65);
     drop(log);
 }
 ```

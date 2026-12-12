@@ -2,19 +2,19 @@
   {
     "id": "hero",
     "kind": "run",
-    "source": "\"\"\"record borrows the buffer exclusively for the call; main keeps owning it.\"\"\"\nverb record(ins log: Buffer, abs reading: u8) -> Int {\n    append(log, reading as Int);\n    return 0;\n}\n\n\"\"\"archive takes ownership; the buffer is freed when the call ends.\"\"\"\nverb archive(dat log: Buffer) -> Int {\n    return 0;\n}\n\nverb main() -> Int {\n    erg log: Buffer = Buffer[16];\n    record(log: ins log, reading: abs 200u8);\n    record(log: ins log, reading: abs 100u8);\n    erg peak: u8 = 200u8 +| 100u8;\n    erg hash: u32 = 2166136261u32 *% 16777619u32;\n    archive(log: dat log);\n    return peak as Int;\n}",
+    "source": "\"\"\"record borrows the buffer exclusively for the call; main keeps owning it.\"\"\"\nverb record(ins log: Buffer, abs reading: u8) -> Int {\n    append(handle: ins log, byte: reading as Int);\n    return 0;\n}\n\n\"\"\"archive takes ownership; the buffer is freed when the call ends.\"\"\"\nverb archive(dat log: Buffer) -> Int {\n    return 0;\n}\n\nverb main() -> Int {\n    erg log: Buffer = Buffer[16];\n    record(log: ins log, reading: abs 200u8);\n    record(log: ins log, reading: abs 100u8);\n    erg peak: u8 = 200u8 +| 100u8;\n    erg hash: u32 = 2166136261u32 *% 16777619u32;\n    archive(log: dat log);\n    return peak as Int;\n}",
     "expected": "process exited with status 255"
   },
   {
     "id": "handover-broken",
     "kind": "fails=E1005",
-    "source": "verb archive(dat log: Buffer) -> Int {\n    return 0;\n}\n\nverb main() -> Int {\n    erg log: Buffer = Buffer[16];\n    archive(log: dat log);\n    append(log, 7);\n    return 0;\n}",
-    "expected": "<root>/src/main.act: error[E1005] at 8:12: use of moved binding `log`"
+    "source": "verb archive(dat log: Buffer) -> Int {\n    return 0;\n}\n\nverb main() -> Int {\n    erg log: Buffer = Buffer[16];\n    archive(log: dat log);\n    append(handle: ins log, byte: 7);\n    return 0;\n}",
+    "expected": "<root>/src/main.act: error[E1005] at 8:24: use of moved binding `log`"
   },
   {
     "id": "handover-fixed",
     "kind": "run",
-    "source": "verb archive(dat log: Buffer) -> Int {\n    return 0;\n}\n\nverb main() -> Int {\n    erg log: Buffer = Buffer[16];\n    append(log, 7);\n    archive(log: dat log);\n    println(string: \"archived\");\n    return 0;\n}",
+    "source": "verb archive(dat log: Buffer) -> Int {\n    return 0;\n}\n\nverb main() -> Int {\n    erg log: Buffer = Buffer[16];\n    append(handle: ins log, byte: 7);\n    archive(log: dat log);\n    println(string: \"archived\");\n    return 0;\n}",
     "expected": "archived\nprocess exited with status 0"
   },
   {
