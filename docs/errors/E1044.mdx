@@ -4,10 +4,19 @@ description: "A struct or an enum cannot contain a value of its own type, direct
 ---
 
 A struct or an enum cannot contain a value of its own type, directly or
-through other types, because its size would be infinite. ADR-0046 allows a
-recursive definition only when it stays finite, for example through `Option`.
-The message names a type of the cycle, and the error points at the start of
-that declaration.
+through other types, because its size would be infinite. A type argument
+counts: `Option[Node]`, `Result[Node, Int]`, a generic `Box[Node]` that
+holds its item and a fixed array `Array[Node, 4]` all hold a `Node` in place.
+ADR-0046 allows a recursive definition only when it stays finite: a view such
+as `Option[abs Node]` or `Array[abs Node, 4]` holds the address of a node, not
+the node. The message names a type of the cycle,
+and the error points at the start of that declaration.
+
+A `Boxed[Node]` is one pointer, so a type that holds itself through a box has a
+finite size. It is rejected for its release instead: the release of a box ends
+its contents, so the release of a `Node` would end another `Node` inside it,
+and so on to a depth that only the run time knows (REQ-STD-0021). The message
+then says that the type holds itself through a box.
 
 ## Example
 
@@ -20,13 +29,25 @@ verb main() {
 }
 ```
 
+```actus fails=E1044
+import { open std::boxed, };
+
+struct Node {
+    erg next: Option[Boxed[Node]],
+}
+
+verb main() {
+}
+```
+
 ## Fix
 
-Put the recursive field behind an `Option`.
+Hold the next node as a view. `Option[abs Node]` is `None` or the address of
+a node that something else owns, such as an arena (`examples/arena_tree.act`).
 
 ```actus compiles
 struct Node {
-    next: Option[Node],
+    next: Option[abs Node],
 }
 
 verb main() {

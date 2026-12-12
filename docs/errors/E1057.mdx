@@ -16,8 +16,8 @@ struct Cursor {
 }
 
 role Reader {
-    verb read(abs self: Cursor) -> Int;
-    verb read(abs self: Cursor) -> Int;
+    verb read(abs self: Self) -> Int;
+    verb read(abs self: Self) -> Int;
 }
 
 verb main() {
@@ -30,7 +30,7 @@ struct Cursor {
 }
 
 role Reader {
-    verb read(abs self: Cursor) -> Int;
+    verb read(abs self: Self) -> Int;
 }
 
 perform Reader for Cursor {
@@ -58,8 +58,8 @@ struct Cursor {
 }
 
 role Reader {
-    verb read(abs self: Cursor) -> Int;
-    verb peek(abs self: Cursor) -> Int;
+    verb read(abs self: Self) -> Int;
+    verb peek(abs self: Self) -> Int;
 }
 
 verb main() {
@@ -72,7 +72,7 @@ struct Cursor {
 }
 
 role Reader {
-    verb read(abs self: Cursor) -> Int;
+    verb read(abs self: Self) -> Int;
 }
 
 perform Reader for Cursor {

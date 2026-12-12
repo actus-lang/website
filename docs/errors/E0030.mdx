@@ -1,0 +1,39 @@
+---
+title: "E0030: an intrinsic verb has a body"
+description: "A verb marked meta intrinsic(\"<name>\") is an action that the language performs (ADR-0134, REQ-TYPE-0044)."
+---
+
+A verb marked `meta intrinsic("<name>")` is an action that the language
+performs (ADR-0134, REQ-TYPE-0044). A body would say a second time, and
+perhaps otherwise, what the action does, and it would never run. The
+declaration ends with `;` after its signature. The error points at the `{`.
+
+## Example
+
+```actus fails=E0030
+meta intrinsic("box")
+verb double(erg n: Int) -> Int {
+    return n * 2;
+}
+
+verb main() {
+}
+```
+
+## Fix
+
+Only the standard library declares intrinsics. A verb that has a body is
+written without the attribute.
+
+```actus compiles
+verb double(erg n: Int) -> Int {
+    return n * 2;
+}
+
+verb main() {
+}
+```
+
+---
+
+Run `actus explain E0030` in your terminal to read this entry offline. Browse [Lexer & parser](/errors/lexer-parser) or [all error codes](/errors/).

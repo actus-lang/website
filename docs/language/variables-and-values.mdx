@@ -23,7 +23,7 @@ verb main() {
     println(int: count);
     println(int: doubled);
     println(bool: ready);
-    println(string: greeting);
+    println(string: abs greeting);
 }
 ```
 
@@ -305,7 +305,7 @@ can no longer be used. A `String` is one of these types:
 verb main() {
     erg first = "hello";
     erg second = first;
-    println(string: first);
+    println(string: abs first);
 }
 ```
 
@@ -314,7 +314,7 @@ actus check
 ```
 
 ```text
-/home/you/hello/src/main.act: error[E1005] at 4:21: use of moved binding `first`
+/home/you/hello/src/main.act: error[E1005] at 4:25: use of moved binding `first`
 ```
 
 A struct, an enum and an array move in the same way. You will meet structs in

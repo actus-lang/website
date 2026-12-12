@@ -51,7 +51,7 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
     "code": "E0006",
     "title": "unknown metadata attribute",
     "category": "lexer-parser",
-    "summary": "A meta line names one attribute from a closed list: test, target, fault, limitless, must_use, effect, deterministic, realtime, bounded, stack_limit, capability, repr, volatile a..."
+    "summary": "A meta line names one attribute from a closed list: test, target, fault, limitless, must_use, effect, deterministic, realtime, bounded, stack_limit, capability, repr, volatile,..."
   },
   {
     "code": "E0007",
@@ -186,6 +186,18 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
     "summary": "A backslash in a string literal starts an escape sequence."
   },
   {
+    "code": "E0029",
+    "title": "unknown intrinsic",
+    "category": "lexer-parser",
+    "summary": "meta intrinsic(\"<name>\") declares a verb that the language performs itself (ADR-0134, REQ-TYPE-0043)."
+  },
+  {
+    "code": "E0030",
+    "title": "an intrinsic verb has a body",
+    "category": "lexer-parser",
+    "summary": "A verb marked meta intrinsic(\"<name>\") is an action that the language performs (ADR-0134, REQ-TYPE-0044)."
+  },
+  {
     "code": "E1001",
     "title": "binding declared twice in one scope",
     "category": "ownership-types",
@@ -195,7 +207,7 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
     "code": "E1002",
     "title": "binding hides one from an enclosing scope",
     "category": "ownership-types",
-    "summary": "A binding in a nested block cannot reuse the name of a binding that is still visible from an enclosing scope."
+    "summary": "A binding in a nested block cannot reuse the name of a binding that is still visible from an enclosing scope, and no binding, a parameter included, can take the name of a consta..."
   },
   {
     "code": "E1003",
@@ -205,15 +217,15 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
   },
   {
     "code": "E1004",
-    "title": "borrow of a binding that is not an owner",
+    "title": "borrow of a binding that only observes",
     "category": "ownership-types",
-    "summary": "ref creates an abs view of an owner."
+    "summary": "ref creates an abs view of a participant that the verb owns or was lent with ins (ADR-0016, ADR-0046)."
   },
   {
     "code": "E1005",
     "title": "use of a moved binding",
     "category": "ownership-types",
-    "summary": "A dat argument, an assignment to another owner and a returned binding all move ownership."
+    "summary": "A dat argument, an assignment to another owner, a returned binding and a binding that a ?"
   },
   {
     "code": "E1006",
@@ -903,7 +915,7 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
     "code": "E1129",
     "title": "realtime code calls itself without a bound",
     "category": "modules-rules",
-    "summary": "A verb marked meta realtime may not call itself directly unless the depth of the recursion has a static bound (ADR-0094)."
+    "summary": "A verb marked meta realtime may not reach a recursive call path unless the depth of the recursion has a static bound (ADR-0094): it may not call itself, and no path of calls fro..."
   },
   {
     "code": "E1130",
@@ -1054,6 +1066,84 @@ export const ERROR_CODES: ErrorCodeEntry[] = [
     "title": "a role is performed for a type twice",
     "category": "modules-rules",
     "summary": "A perform is the one definition of how a type takes part in the action of a role: what each verb of the role does to the value that is the participant self."
+  },
+  {
+    "code": "E1157",
+    "title": "a drop contract starts itself again",
+    "category": "modules-rules",
+    "summary": "The drop contract of a type T, perform Drop for T { verb drop(ins self: T) }, is the last action of an owner of T: the owner takes part only as ins self, lent to the action, and..."
+  },
+  {
+    "code": "E1158",
+    "title": "an import path names a declaration or a file",
+    "category": "modules-rules",
+    "summary": "An import introduces participants by name."
+  },
+  {
+    "code": "E1159",
+    "title": "a selection names what the module does not export",
+    "category": "modules-rules",
+    "summary": "A selecting import, import { tools { one } };, picks the declarations of a module that take part in the file; the names it selects become available without the module prefix (AD..."
+  },
+  {
+    "code": "E1160",
+    "title": "a fresh owner in an `abs` field or payload",
+    "category": "modules-rules",
+    "summary": "An abs field of a struct, or an abs payload of an enum variant, only observes a participant that another owner keeps."
+  },
+  {
+    "code": "E1163",
+    "title": "a role declaration writes its receiver with a type",
+    "category": "modules-rules",
+    "summary": "A role declares an action and the participants that take part in it."
+  },
+  {
+    "code": "E1164",
+    "title": "the argument of `box` is not built in place",
+    "category": "modules-rules",
+    "summary": "box builds a value in a block of its own and returns the Boxed[T] that owns it."
+  },
+  {
+    "code": "E1165",
+    "title": "a box of a view",
+    "category": "modules-rules",
+    "summary": "Boxed[T] owns its contents: one value of T in a block of its own, which it ends and frees when it is released."
+  },
+  {
+    "code": "E1166",
+    "title": "an array constructor would make empty boxes, arenas or views",
+    "category": "modules-rules",
+    "summary": "Array[T, N]() makes an array whose elements are zeroed."
+  },
+  {
+    "code": "E1167",
+    "title": "an intrinsic declared outside the standard library",
+    "category": "modules-rules",
+    "summary": "A verb marked meta intrinsic(\"<name>\") is an action that the language performs (ADR-0134, REQ-TYPE-0045)."
+  },
+  {
+    "code": "E1168",
+    "title": "an intrinsic is declared as another action",
+    "category": "modules-rules",
+    "summary": "A verb marked meta intrinsic(\"<name>\") has no body, so its signature is all that says what the action does: who takes part, in which role, what it results in and which effects i..."
+  },
+  {
+    "code": "E1169",
+    "title": "a drop contract for a type of the language",
+    "category": "modules-rules",
+    "summary": "A drop contract is the last action of an owner (ADR-0046)."
+  },
+  {
+    "code": "E1170",
+    "title": "a value with too many bytes",
+    "category": "modules-rules",
+    "summary": "A value has at most 2 147 483 647 bytes: that is the largest distance between two places of one value that every target and back end can express."
+  },
+  {
+    "code": "E1171",
+    "title": "a generic verb without an end",
+    "category": "modules-rules",
+    "summary": "A generic verb is one verb for each type that it is given."
   },
   {
     "code": "E1800",

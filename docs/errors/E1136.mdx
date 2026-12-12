@@ -18,7 +18,7 @@ struct File {
 
 role Writer {
     meta deterministic
-    verb write(abs self: File) -> Int;
+    verb write(abs self: Self) -> Int;
 }
 
 perform Writer for File {
@@ -42,7 +42,7 @@ struct File {
 
 role Writer {
     meta deterministic
-    verb write(abs self: File) -> Int;
+    verb write(abs self: Self) -> Int;
 }
 
 perform Writer for File {

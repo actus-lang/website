@@ -18,7 +18,7 @@ struct Cursor {
 }
 
 role Reader {
-    verb read(abs self: Cursor) -> Int;
+    verb read(abs self: Self) -> Int;
 }
 
 verb pull(erg source: dynamic Reader) -> Int {
@@ -39,7 +39,7 @@ struct Cursor {
 }
 
 role Reader {
-    verb read(abs self: Cursor) -> Int;
+    verb read(abs self: Self) -> Int;
 }
 
 verb pull(abs source: dynamic Reader) -> Int {
